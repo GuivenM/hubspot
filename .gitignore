@@ -1,0 +1,10 @@
+# Backend configuration and credentials
+.env
+.env.local
+.env.*.local
+config/
+secrets/
+credentials/
+*.key
+*.pem
+*.pfx
