@@ -10,6 +10,7 @@ export function Produits() {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
+  const [catFilter, setCatFilter] = useState('')
   const [modal, setModal] = useState(null)
 
   const [categories, setCategories] = useState([])
@@ -17,16 +18,16 @@ export function Produits() {
 
   const load = useCallback(() => {
     setLoading(true)
-    produitsApi.list({ search })
+    produitsApi.list({ search, ...(catFilter && { categorie_id: catFilter }) })
       .then(r => setItems(r.data || []))
       .catch(e => toast(e.message, 'error'))
       .finally(() => setLoading(false))
-  }, [search])
+  }, [search, catFilter])
 
-useEffect(() => {
-  load()
-  api.get('/parametres').then(r => setCategories(r.data.categories_produit || [])).catch(() => {})
-}, [load])
+  useEffect(() => {
+    load()
+    api.get('/parametres').then(r => setCategories(r.data.categories_produit || [])).catch(() => { })
+  }, [load])
 
   async function del(id, nom) {
     if (!confirm(`Supprimer "${nom}" ?`)) return
@@ -41,6 +42,17 @@ useEffect(() => {
           <i className="ti ti-search" />
           <input placeholder="Rechercher un produit…" value={search} onChange={e => setSearch(e.target.value)} />
         </div>
+        <select
+          className="form-control"
+          style={{ width: 200 }}
+          value={catFilter}
+          onChange={e => setCatFilter(e.target.value)}
+        >
+          <option value="">Toutes les catégories</option>
+          {categories.map(c => (
+            <option key={c.id} value={c.id}>{c.nom}</option>
+          ))}
+        </select>
         <div style={{ marginLeft: 'auto' }}>
           <button className="btn" onClick={() => setCatModal(true)}>
             <i className="ti ti-tag" /> Catégories
@@ -118,7 +130,7 @@ function ProduitModal({ produit, categories = [], onClose, onSaved }) {
     e.preventDefault(); setSaving(true)
     try {
       if (form.id) await produitsApi.update(form.id, form)
-      else         await produitsApi.create(form)
+      else await produitsApi.create(form)
       onSaved()
     } catch (err) { toast(err.message, 'error') }
     finally { setSaving(false) }
@@ -156,29 +168,29 @@ function ProduitModal({ produit, categories = [], onClose, onSaved }) {
                 <input type="number" className="form-control" value={form.prix_ht ?? ''} onChange={f('prix_ht')} min={0} step="any" placeholder="0" />
               </FormGroup>
               <FormGroup label="TVA">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 13 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 13 }}>
+                    <input
+                      type="checkbox"
+                      checked={!!form.avec_tva}
+                      onChange={e => setForm(p => ({ ...p, avec_tva: e.target.checked, tva_taux: e.target.checked ? (p.tva_taux || 18) : 0 }))}
+                      style={{ width: 15, height: 15, accentColor: 'var(--primary)', cursor: 'pointer' }}
+                    />
+                    TVA applicable
+                  </label>
+                </div>
+                {form.avec_tva && (
                   <input
-                    type="checkbox"
-                    checked={!!form.avec_tva}
-                    onChange={e => setForm(p => ({ ...p, avec_tva: e.target.checked, tva_taux: e.target.checked ? (p.tva_taux || 18) : 0 }))}
-                    style={{ width: 15, height: 15, accentColor: 'var(--primary)', cursor: 'pointer' }}
+                    type="number"
+                    className="form-control"
+                    value={form.tva_taux ?? ''}
+                    onChange={f('tva_taux')}
+                    min={0}
+                    step="any"
+                    placeholder="18"
                   />
-                  TVA applicable
-                </label>
-              </div>
-              {form.avec_tva && (
-                <input
-                  type="number"
-                  className="form-control"
-                  value={form.tva_taux ?? ''}
-                  onChange={f('tva_taux')}
-                  min={0}
-                  step="any"
-                  placeholder="18"
-                />
-              )}
-            </FormGroup>
+                )}
+              </FormGroup>
             </div>
             <FormGroup label="Description">
               <textarea className="form-control" rows={2} value={form.description || ''} onChange={f('description')} />
