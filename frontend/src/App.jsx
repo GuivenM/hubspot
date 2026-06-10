@@ -7,6 +7,7 @@ import Contacts from './pages/Contacts'
 import Documents from './pages/Documents'
 import Produits from './pages/Produits'
 import Parametres from './pages/Parametres'
+import Alertes from './pages/Alertes'
 
 function RequireAuth({ children }) {
   const { user, loading } = useApp()
@@ -31,6 +32,7 @@ function AppRoutes() {
           <Route path="parametres" element={<Parametres />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="alertes" element={<Alertes />} />
       </Routes>
     </BrowserRouter>
   )

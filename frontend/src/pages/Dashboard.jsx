@@ -4,11 +4,11 @@ import { dashboardApi } from '../api'
 import { useApp } from '../AppContext'
 import { StatCard, BadgeStatut, BadgeType, fmt, fmtDate, Loading } from '../components/ui'
 
-const MOIS = ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc']
+const MOIS = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc']
 
 export default function Dashboard() {
   const { toast } = useApp()
-  const [data, setData]     = useState(null)
+  const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -19,7 +19,7 @@ export default function Dashboard() {
   }, [])
 
   if (loading) return <div className="content"><Loading /></div>
-  if (!data)   return null
+  if (!data) return null
 
   const evol = data.ca_mois_prec > 0
     ? ((data.ca_mois - data.ca_mois_prec) / data.ca_mois_prec * 100).toFixed(1)
@@ -53,9 +53,10 @@ export default function Dashboard() {
           color="danger"
         />
         <StatCard
-          label="Devis en attente"
-          value={data.devis_attente || 0}
-          icon="file-description"
+          label="Alertes actives"
+          value={data.alertes || 0}
+          icon="bell"
+          color={data.alertes > 0 ? 'danger' : 'primary'}
         />
       </div>
 
@@ -74,7 +75,7 @@ export default function Dashboard() {
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--text3)' }} />
-                <YAxis tick={{ fontSize: 11, fill: 'var(--text3)' }} tickFormatter={v => `${(v/1000).toFixed(0)}k`} />
+                <YAxis tick={{ fontSize: 11, fill: 'var(--text3)' }} tickFormatter={v => `${(v / 1000).toFixed(0)}k`} />
                 <Tooltip formatter={v => fmt(v)} labelStyle={{ color: 'var(--text)' }} />
                 <Area type="monotone" dataKey="CA TTC" stroke="#2e7d52" strokeWidth={2} fill="url(#colorCA)" />
               </AreaChart>
