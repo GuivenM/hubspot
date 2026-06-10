@@ -1,22 +1,23 @@
 import { useState, useEffect, useCallback } from 'react'
 import { contactsApi, echangesApi } from '../api'
 import { useApp } from '../AppContext'
-import { BadgeStatut, Avatar, FormGroup, Empty, Loading, fmtDate, initials, fmt } from '../components/ui'
+import { BadgeStatut, Avatar, FormGroup, Empty, Loading, fmtDate, initials, fmt, Pagination } from '../components/ui'
 
 export default function Contacts() {
   const { toast } = useApp()
-  const [items, setItems]   = useState([])
-  const [total, setTotal]   = useState(0)
-  const [page, setPage]     = useState(1)
+  const [items, setItems] = useState([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [lastPage, setLastPage] = useState(1)
   const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
-  const [modal, setModal]   = useState(null)   // null | 'create' | contact
+  const [modal, setModal] = useState(null)   // null | 'create' | contact
   const [detail, setDetail] = useState(null)
 
   const load = useCallback(() => {
     setLoading(true)
     contactsApi.list({ page, per_page: 25, search })
-      .then(r => { setItems(r.data); setTotal(r.meta?.total || 0) })
+      .then(r => { setItems(r.data); setTotal(r.meta?.total || 0); setLastPage(r.meta?.last_page || 1) })
       .catch(e => toast(e.message, 'error'))
       .finally(() => setLoading(false))
   }, [page, search])
@@ -99,6 +100,10 @@ export default function Contacts() {
         ) : <Empty icon="users" message="Aucun contact — créez-en un !" />}
       </div>
 
+      {lastPage > 1 && (
+        <Pagination page={page} lastPage={lastPage} onChange={p => setPage(p)} />
+      )}
+
       {modal && (
         <ContactModal
           contact={modal === 'create' ? null : modal}
@@ -121,7 +126,7 @@ export default function Contacts() {
 // ── Modal création / édition ──────────────────────────────────
 function ContactModal({ contact, onClose, onSaved }) {
   const { toast } = useApp()
-  const [form, setForm]   = useState({ type: 'entreprise', pays: 'France', remise_defaut: 0, ...(contact || {}) })
+  const [form, setForm] = useState({ type: 'entreprise', pays: 'France', remise_defaut: 0, ...(contact || {}) })
   const [saving, setSaving] = useState(false)
   const f = k => e => setForm(p => ({ ...p, [k]: e.target.value }))
 
@@ -129,7 +134,7 @@ function ContactModal({ contact, onClose, onSaved }) {
     e.preventDefault(); setSaving(true)
     try {
       if (contact?.id) await contactsApi.update(contact.id, form)
-      else             await contactsApi.create(form)
+      else await contactsApi.create(form)
       onSaved()
     } catch (err) { toast(err.message, 'error') }
     finally { setSaving(false) }
@@ -203,9 +208,9 @@ function ContactModal({ contact, onClose, onSaved }) {
 
 // ── Fiche détail contact — CRM complet ───────────────────────
 function ContactDetail({ contact, onClose, onEdit, onReload }) {
-  const { toast }           = useApp()
-  const [tab, setTab]       = useState('fiche')       // 'fiche' | 'echanges' | 'documents'
-  const [data, setData]     = useState(null)           // détail complet depuis l'API
+  const { toast } = useApp()
+  const [tab, setTab] = useState('fiche')       // 'fiche' | 'echanges' | 'documents'
+  const [data, setData] = useState(null)           // détail complet depuis l'API
   const [loading, setLoading] = useState(true)
 
   // Charger le détail complet (avec interlocuteurs)
@@ -245,9 +250,9 @@ function ContactDetail({ contact, onClose, onEdit, onReload }) {
         {/* Onglets */}
         <div className="tabs" style={{ padding: '0 20px', marginBottom: 0 }}>
           {[
-            { id: 'fiche',     icon: 'user',          label: 'Fiche' },
-            { id: 'echanges',  icon: 'messages',      label: 'Échanges CRM' },
-            { id: 'documents', icon: 'files',         label: 'Documents' },
+            { id: 'fiche', icon: 'user', label: 'Fiche' },
+            { id: 'echanges', icon: 'messages', label: 'Échanges CRM' },
+            { id: 'documents', icon: 'files', label: 'Documents' },
           ].map(t => (
             <div
               key={t.id}
@@ -263,8 +268,8 @@ function ContactDetail({ contact, onClose, onEdit, onReload }) {
         <div className="modal-body" style={{ minHeight: 340 }}>
           {loading ? <Loading /> : (
             <>
-              {tab === 'fiche'     && <TabFiche     contact={c} onReload={() => contactsApi.get(contact.id).then(r => setData(r.data))} toast={toast} />}
-              {tab === 'echanges'  && <TabEchanges  contactId={contact.id} toast={toast} />}
+              {tab === 'fiche' && <TabFiche contact={c} onReload={() => contactsApi.get(contact.id).then(r => setData(r.data))} toast={toast} />}
+              {tab === 'echanges' && <TabEchanges contactId={contact.id} toast={toast} />}
               {tab === 'documents' && <TabDocuments contactId={contact.id} toast={toast} />}
             </>
           )}
@@ -284,10 +289,10 @@ function TabFiche({ contact, onReload, toast }) {
       <div className="grid2" style={{ marginBottom: 20 }}>
         <div>
           <p style={labelStyle}>Coordonnées</p>
-          {contact.tel      && <InfoLine icon="phone"         text={contact.tel} />}
+          {contact.tel && <InfoLine icon="phone" text={contact.tel} />}
           {contact.portable && <InfoLine icon="device-mobile" text={contact.portable} />}
-          {contact.email    && <InfoLine icon="mail"          text={contact.email} />}
-          {contact.site_web && <InfoLine icon="world"         text={contact.site_web} />}
+          {contact.email && <InfoLine icon="mail" text={contact.email} />}
+          {contact.site_web && <InfoLine icon="world" text={contact.site_web} />}
           {!contact.tel && !contact.portable && !contact.email && <p style={{ fontSize: 13, color: 'var(--text3)' }}>—</p>}
         </div>
         <div>
@@ -358,9 +363,9 @@ function InterlocuteurCard({ interlocuteur: i, contactId, onReload, toast }) {
         </div>
         {i.poste && <div style={{ fontSize: 12, color: 'var(--text3)' }}>{i.poste}</div>}
         <div style={{ display: 'flex', gap: 12, marginTop: 3 }}>
-          {i.tel      && <span style={{ fontSize: 12, color: 'var(--text2)' }}><i className="ti ti-phone" style={{ marginRight: 3 }} />{i.tel}</span>}
+          {i.tel && <span style={{ fontSize: 12, color: 'var(--text2)' }}><i className="ti ti-phone" style={{ marginRight: 3 }} />{i.tel}</span>}
           {i.portable && <span style={{ fontSize: 12, color: 'var(--text2)' }}><i className="ti ti-device-mobile" style={{ marginRight: 3 }} />{i.portable}</span>}
-          {i.email    && <span style={{ fontSize: 12, color: 'var(--text2)' }}><i className="ti ti-mail" style={{ marginRight: 3 }} />{i.email}</span>}
+          {i.email && <span style={{ fontSize: 12, color: 'var(--text2)' }}><i className="ti ti-mail" style={{ marginRight: 3 }} />{i.email}</span>}
         </div>
       </div>
       <div style={{ display: 'flex', gap: 4 }}>
@@ -389,7 +394,7 @@ function InterlocuteurModal({ contactId, interlocuteur, onClose, onSaved }) {
   async function save(e) {
     e.preventDefault(); setSaving(true)
     try {
-      const url    = interlocuteur?.id ? `/api/interlocuteurs/${interlocuteur.id}` : '/api/interlocuteurs'
+      const url = interlocuteur?.id ? `/api/interlocuteurs/${interlocuteur.id}` : '/api/interlocuteurs'
       const method = interlocuteur?.id ? 'PUT' : 'POST'
       const res = await fetch(url, {
         method,
@@ -466,8 +471,8 @@ function InterlocuteurModal({ contactId, interlocuteur, onClose, onSaved }) {
 // ── Onglet Échanges CRM ───────────────────────────────────────
 function TabEchanges({ contactId, toast }) {
   const [echanges, setEchanges] = useState([])
-  const [loading, setLoading]   = useState(true)
-  const [modal, setModal]       = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [modal, setModal] = useState(false)
 
   const load = () => {
     setLoading(true)
@@ -498,7 +503,7 @@ function TabEchanges({ contactId, toast }) {
           <div style={{ position: 'absolute', left: 10, top: 0, bottom: 0, width: 2, background: 'var(--border)' }} />
 
           {echanges.map((e, idx) => {
-            const icon  = TYPE_ICONS[e.type_nom]  || 'dots'
+            const icon = TYPE_ICONS[e.type_nom] || 'dots'
             const color = TYPE_COLORS[e.type_nom] || '#868e96'
             return (
               <div key={e.id} style={{ position: 'relative', marginBottom: 18 }}>
@@ -580,15 +585,15 @@ function EchangeModal({ contactId, onClose, onSaved }) {
     date_echange: new Date().toISOString().slice(0, 16),
     rappel_le: '',
   })
-  const [types, setTypes]   = useState([])
+  const [types, setTypes] = useState([])
   const [saving, setSaving] = useState(false)
   const f = k => e => setForm(p => ({ ...p, [k]: e.target.value }))
 
   useEffect(() => {
-    fetch('/api/parametres', { headers: { Authorization: `Bearer ${localStorage.getItem('hs_token')}` }})
+    fetch('/api/parametres', { headers: { Authorization: `Bearer ${localStorage.getItem('hs_token')}` } })
       .then(r => r.json())
       .then(d => setTypes(d.data?.types_echange || []))
-      .catch(() => {})
+      .catch(() => { })
   }, [])
 
   async function save(e) {
@@ -642,7 +647,7 @@ function EchangeModal({ contactId, onClose, onSaved }) {
 
 // ── Onglet Documents ──────────────────────────────────────────
 function TabDocuments({ contactId, toast }) {
-  const [docs, setDocs]     = useState([])
+  const [docs, setDocs] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -653,10 +658,10 @@ function TabDocuments({ contactId, toast }) {
   }, [contactId])
 
   const STATUT_COLORS = { regle: 'var(--success)', en_attente: 'var(--warning)', partiel: 'var(--warning)', refuse: 'var(--danger)', annule: 'var(--danger)', brouillon: 'var(--text3)', envoye: 'var(--info)', accepte: 'var(--success)', transforme: '#6a1b9a' }
-  const STATUTS_FR    = { brouillon: 'Brouillon', envoye: 'Envoyé', accepte: 'Accepté', refuse: 'Refusé', en_attente: 'En attente', partiel: 'Partiel', regle: 'Réglé', annule: 'Annulé', transforme: 'Transformé' }
-  const TYPES_FR      = { devis: 'Devis', facture: 'Facture', bon_commande: 'BC', bon_livraison: 'BL', avoir: 'Avoir' }
+  const STATUTS_FR = { brouillon: 'Brouillon', envoye: 'Envoyé', accepte: 'Accepté', refuse: 'Refusé', en_attente: 'En attente', partiel: 'Partiel', regle: 'Réglé', annule: 'Annulé', transforme: 'Transformé' }
+  const TYPES_FR = { devis: 'Devis', facture: 'Facture', bon_commande: 'BC', bon_livraison: 'BL', avoir: 'Avoir' }
 
-  const totalTTC   = docs.reduce((s, d) => s + parseFloat(d.total_ttc  || 0), 0)
+  const totalTTC = docs.reduce((s, d) => s + parseFloat(d.total_ttc || 0), 0)
   const totalRegle = docs.reduce((s, d) => s + parseFloat(d.montant_regle || 0), 0)
 
   return (

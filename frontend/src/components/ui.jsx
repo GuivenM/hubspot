@@ -125,3 +125,56 @@ export function FormGroup({ label, required, children }) {
     </div>
   )
 }
+
+export function Pagination({ page, lastPage, onChange }) {
+  const pages = []
+
+  // Toujours afficher : première, dernière, courante ±2
+  const range = new Set([1, lastPage])
+  for (let i = Math.max(1, page - 2); i <= Math.min(lastPage, page + 2); i++) range.add(i)
+  const sorted = [...range].sort((a, b) => a - b)
+
+  // Construire avec ellipses
+  let prev = 0
+  sorted.forEach(p => {
+    if (prev && p - prev > 1) pages.push('...')
+    pages.push(p)
+    prev = p
+  })
+
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, padding: '14px 0 4px' }}>
+      <button
+        className="page-btn"
+        disabled={page <= 1}
+        onClick={() => onChange(page - 1)}
+      >
+        <i className="ti ti-chevron-left" />
+      </button>
+
+      {pages.map((p, i) =>
+        p === '...'
+          ? <span key={`e${i}`} style={{ padding: '0 4px', color: 'var(--text3)', fontSize: 13 }}>…</span>
+          : <button
+              key={p}
+              className={`page-btn${p === page ? ' active' : ''}`}
+              onClick={() => onChange(p)}
+            >
+              {p}
+            </button>
+      )}
+
+      <button
+        className="page-btn"
+        disabled={page >= lastPage}
+        onClick={() => onChange(page + 1)}
+      >
+        <i className="ti ti-chevron-right" />
+      </button>
+
+      <span style={{ fontSize: 12, color: 'var(--text3)', marginLeft: 8 }}>
+        Page {page} / {lastPage}
+      </span>
+    </div>
+  )
+}
