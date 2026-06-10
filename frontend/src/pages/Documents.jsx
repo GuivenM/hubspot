@@ -302,6 +302,19 @@ function DocumentViewer({ id, onClose, onReload }) {
             <div style={{ fontSize: 12, color: 'var(--text3)', marginTop: 2 }}><BadgeType type={doc.type} /> · {doc.contact_nom}</div>
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            <button
+              className="btn sm"
+              onClick={async () => {
+                setPdfLoading(true)
+                try { await generateDocumentPDF(doc, 'preview') }
+                catch (e) { toast('Erreur aperçu : ' + e.message, 'error') }
+                finally { setPdfLoading(false) }
+              }}
+              disabled={pdfLoading}
+              title="Aperçu PDF"
+            >
+              <i className="ti ti-eye" /> Aperçu
+            </button>
             <button className="btn sm primary" onClick={handlePDF} disabled={pdfLoading}>
               {pdfLoading ? <><i className="ti ti-loader-2" style={{ animation: 'spin 1s linear infinite' }} /> PDF…</> : <><i className="ti ti-file-type-pdf" /> Télécharger PDF</>}
             </button>

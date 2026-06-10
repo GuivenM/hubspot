@@ -101,12 +101,12 @@ const rgb2hex = ([r, g, b]) =>
 // ══════════════════════════════════════════════════════════════
 //  GÉNÉRATEUR PRINCIPAL
 // ══════════════════════════════════════════════════════════════
-export async function generateDocumentPDF(doc) {
+export async function generateDocumentPDF(doc, mode = 'download') {
   const JsPDF = await loadLibs()
   const pdf = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
   const devise = doc.monnaie || 'EUR'
   const typeLabel = TYPES_FR[doc.type] || doc.type?.toUpperCase() || 'DOCUMENT'
-  
+
   // Charger le logo en base64 si disponible
   if (doc.user_logo_url) {
     try {
@@ -484,6 +484,11 @@ export async function generateDocumentPDF(doc) {
 
   // ── Sauvegarde ───────────────────────────────────────────────
   const filename = `${doc.numero || 'document'}_${(doc.contact_nom || '').replace(/\s+/g, '_') || 'client'}.pdf`
+  if (mode === 'preview') {
+    const blobUrl = pdf.output('bloburl')
+    window.open(blobUrl, '_blank')
+    return blobUrl
+  }
   pdf.save(filename)
   return filename
 }
