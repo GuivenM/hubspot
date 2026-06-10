@@ -89,28 +89,29 @@ class DocumentController
     private function show(int $id): void
     {
         $stmt = $this->db->prepare('
-            SELECT d.*, c.nom AS contact_nom, c.adresse AS contact_adresse,
-                   c.code_postal AS contact_cp, c.ville AS contact_ville,
-                   c.pays AS contact_pays, c.email AS contact_email,
-                   c.tel AS contact_tel, c.siret AS contact_siret,
-                   c.tva_intracommunautaire AS contact_tva_intra,
-                   u.societe AS user_societe, u.siret AS user_siret,
-                   u.adresse AS user_adresse, u.ville AS user_ville,
-                   u.tel AS user_tel, u.email_contact AS user_email,
-                   u.tva_intracommunautaire AS user_tva_intra,
-                   u.pied_de_page AS user_pied,
-                   u.logo_path AS user_logo,
-                   u.monnaie
-            FROM documents d
-            JOIN contacts c ON c.id = d.contact_id
-            JOIN users u ON u.id = d.user_id
-            WHERE d.id = ? AND d.user_id = ? LIMIT 1
-        ');
-        $baseUrl = rtrim(CFG['app']['url'], '/') . '/';
-        $stmt->execute([$baseUrl, $id, $this->user['id']]);
+        SELECT d.*, c.nom AS contact_nom, c.adresse AS contact_adresse,
+               c.code_postal AS contact_cp, c.ville AS contact_ville,
+               c.pays AS contact_pays, c.email AS contact_email,
+               c.tel AS contact_tel, c.siret AS contact_siret,
+               c.tva_intracommunautaire AS contact_tva_intra,
+               u.societe AS user_societe, u.siret AS user_siret,
+               u.adresse AS user_adresse, u.ville AS user_ville,
+               u.tel AS user_tel, u.email_contact AS user_email,
+               u.tva_intracommunautaire AS user_tva_intra,
+               u.pied_de_page AS user_pied,
+               u.logo_path AS user_logo,
+               u.monnaie
+        FROM documents d
+        JOIN contacts c ON c.id = d.contact_id
+        JOIN users u ON u.id = d.user_id
+        WHERE d.id = ? AND d.user_id = ? LIMIT 1
+    ');
+        $stmt->execute([$id, $this->user['id']]);
         $doc = $stmt->fetch();
-        if ($doc && $doc['user_logo']) {
-            $doc['user_logo_url'] = rtrim(CFG['app']['url'], '/') . '/' . $doc['user_logo'];
+        if (!$doc) Response::error('Document introuvable.', 404);
+
+        if (!empty($doc['user_logo'])) {
+            $doc['user_logo_url'] = rtrim(CFG['app']['url'], '/') . '/api/' . $doc['user_logo'];
         }
 
         // Lignes

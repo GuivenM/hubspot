@@ -53,7 +53,7 @@ export default function Parametres() {
         const user = r.data.user || {}
         setForm(user)
         if (user.logo_path) {
-          setLogoPreview('https://hubspot.greentechnos.com/api/' + user.logo_path)
+          setLogoPreview(window.location.origin + '/api/' + user.logo_path)
         }
       })
       .catch(e => toast(e.message, 'error'))
@@ -93,7 +93,10 @@ export default function Parametres() {
               </div>
             ) : (
               <div style={{ width: 80, height: 60, border: '2px dashed var(--border2)', borderRadius: 'var(--radius)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text3)', fontSize: 12 }}>
-                <i className="ti ti-photo" style={{ fontSize: 22 }} />
+                {form.logo_path
+                  ? <img src={window.location.origin + '/api/' + form.logo_path} alt="Logo" style={{ maxHeight: 56, maxWidth: 74, objectFit: 'contain' }} />
+                  : <i className="ti ti-photo" style={{ fontSize: 22 }} />
+                }
               </div>
             )}
             <div>
