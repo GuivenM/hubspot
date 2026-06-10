@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Controllers;
@@ -41,9 +42,18 @@ class DocumentController
         $where  = ['d.user_id = ?'];
         $params = [$this->user['id']];
 
-        if (!empty($_GET['type']))       { $where[] = 'd.type = ?';       $params[] = $_GET['type']; }
-        if (!empty($_GET['statut']))     { $where[] = 'd.statut = ?';     $params[] = $_GET['statut']; }
-        if (!empty($_GET['contact_id'])) { $where[] = 'd.contact_id = ?'; $params[] = (int)$_GET['contact_id']; }
+        if (!empty($_GET['type'])) {
+            $where[] = 'd.type = ?';
+            $params[] = $_GET['type'];
+        }
+        if (!empty($_GET['statut'])) {
+            $where[] = 'd.statut = ?';
+            $params[] = $_GET['statut'];
+        }
+        if (!empty($_GET['contact_id'])) {
+            $where[] = 'd.contact_id = ?';
+            $params[] = (int)$_GET['contact_id'];
+        }
         if (!empty($_GET['search'])) {
             $s = '%' . $_GET['search'] . '%';
             $where[]  = '(d.numero LIKE ? OR c.nom LIKE ? OR d.reference_client LIKE ?)';
@@ -88,16 +98,20 @@ class DocumentController
                    u.adresse AS user_adresse, u.ville AS user_ville,
                    u.tel AS user_tel, u.email_contact AS user_email,
                    u.tva_intracommunautaire AS user_tva_intra,
-                   u.pied_de_page AS user_pied, u.logo_path AS user_logo,
+                   u.pied_de_page AS user_pied,
+                   u.logo_path AS user_logo,
                    u.monnaie
             FROM documents d
             JOIN contacts c ON c.id = d.contact_id
             JOIN users u ON u.id = d.user_id
             WHERE d.id = ? AND d.user_id = ? LIMIT 1
         ');
-        $stmt->execute([$id, $this->user['id']]);
+        $baseUrl = rtrim(CFG['app']['url'], '/') . '/';
+        $stmt->execute([$baseUrl, $id, $this->user['id']]);
         $doc = $stmt->fetch();
-        if (!$doc) Response::error('Document introuvable.', 404);
+        if ($doc && $doc['user_logo']) {
+            $doc['user_logo_url'] = rtrim(CFG['app']['url'], '/') . '/' . $doc['user_logo'];
+        }
 
         // Lignes
         $stmt2 = $this->db->prepare('SELECT * FROM lignes_document WHERE document_id = ? ORDER BY ordre ASC');
@@ -196,12 +210,16 @@ class DocumentController
                 $b['date_validite'] ?? null,
                 $b['date_echeance'] ?? null,
                 $b['date_livraison'] ?? null,
-                $totaux['ht'], $totaux['remise'], $totaux['tva'], $totaux['ttc'],
+                $totaux['ht'],
+                $totaux['remise'],
+                $totaux['tva'],
+                $totaux['ttc'],
                 $b['mode_paiement'] ?? null,
                 $b['conditions'] ?? null,
                 $b['notes_internes'] ?? null,
                 $b['mention_pied'] ?? null,
-                $id, $this->user['id'],
+                $id,
+                $this->user['id'],
             ]);
 
             // Remplacer les lignes
@@ -220,12 +238,12 @@ class DocumentController
     private function updateStatut(int $id, array $b): void
     {
         $this->checkOwner($id);
-        $allowed = ['brouillon','envoye','accepte','refuse','en_attente','partiel','regle','annule','transforme'];
+        $allowed = ['brouillon', 'envoye', 'accepte', 'refuse', 'en_attente', 'partiel', 'regle', 'annule', 'transforme'];
         $statut  = $b['statut'] ?? '';
         if (!in_array($statut, $allowed)) Response::error('Statut invalide.', 422);
 
         $this->db->prepare('UPDATE documents SET statut = ?, date_statut = NOW() WHERE id = ? AND user_id = ?')
-                 ->execute([$statut, $id, $this->user['id']]);
+            ->execute([$statut, $id, $this->user['id']]);
         Response::json(['message' => 'Statut mis à jour.']);
     }
 
@@ -237,7 +255,7 @@ class DocumentController
 
         $typesCibles = [
             'devis'       => ['facture', 'bon_commande', 'bon_livraison'],
-            'bon_commande'=> ['facture', 'bon_livraison'],
+            'bon_commande' => ['facture', 'bon_livraison'],
         ];
         $versType = $b['type'] ?? 'facture';
         if (!in_array($versType, $typesCibles[$doc['type']] ?? [])) {
@@ -294,10 +312,22 @@ class DocumentController
                   total_ht, total_remise, total_tva, total_ttc, mode_paiement, conditions, mention_pied)
                 VALUES (?,?,?,?,?,?,CURDATE(),?,?,?,?,?,?,?,?,?,?)
             ')->execute([
-                $this->user['id'], $doc['contact_id'], $doc['interlocuteur_id'], $doc['type'], $numero,
-                $doc['reference_client'], $doc['date_validite'], $doc['date_echeance'], 'brouillon',
-                $doc['total_ht'], $doc['total_remise'], $doc['total_tva'], $doc['total_ttc'],
-                $doc['mode_paiement'], $doc['conditions'], $doc['mention_pied'],
+                $this->user['id'],
+                $doc['contact_id'],
+                $doc['interlocuteur_id'],
+                $doc['type'],
+                $numero,
+                $doc['reference_client'],
+                $doc['date_validite'],
+                $doc['date_echeance'],
+                'brouillon',
+                $doc['total_ht'],
+                $doc['total_remise'],
+                $doc['total_tva'],
+                $doc['total_ttc'],
+                $doc['mode_paiement'],
+                $doc['conditions'],
+                $doc['mention_pied'],
             ]);
             $newId = (int)$this->db->lastInsertId();
             $this->db->prepare('
@@ -389,13 +419,23 @@ class DocumentController
             $rem     = (float)($l['remise_pct'] ?? 0);
             $tva     = (float)($l['tva_taux'] ?? 20);
             $ligneHT = $type === 'produit' ? $qte * $prix * (1 - $rem / 100) : 0;
-            $ligneTVA= $type === 'produit' ? $ligneHT * ($tva / 100) : 0;
+            $ligneTVA = $type === 'produit' ? $ligneHT * ($tva / 100) : 0;
             $stmt->execute([
-                $docId, $l['produit_id'] ?? null, $i,
-                $type, $l['reference'] ?? null,
-                $l['designation'] ?? '', $l['description'] ?? null,
-                $qte, $l['unite'] ?? null, $prix, $rem, $tva,
-                round($ligneHT, 4), round($ligneTVA, 4), round($ligneHT + $ligneTVA, 4),
+                $docId,
+                $l['produit_id'] ?? null,
+                $i,
+                $type,
+                $l['reference'] ?? null,
+                $l['designation'] ?? '',
+                $l['description'] ?? null,
+                $qte,
+                $l['unite'] ?? null,
+                $prix,
+                $rem,
+                $tva,
+                round($ligneHT, 4),
+                round($ligneTVA, 4),
+                round($ligneHT + $ligneTVA, 4),
             ]);
         }
     }
@@ -405,7 +445,7 @@ class DocumentController
         $errors = [];
         if (empty($b['contact_id'])) $errors[] = 'Contact requis.';
         if (empty($b['type']))       $errors[] = 'Type de document requis.';
-        $types = ['devis','facture','bon_commande','bon_livraison','avoir','facture_acompte'];
+        $types = ['devis', 'facture', 'bon_commande', 'bon_livraison', 'avoir', 'facture_acompte'];
         if (!empty($b['type']) && !in_array($b['type'], $types)) $errors[] = 'Type invalide.';
         return $errors;
     }

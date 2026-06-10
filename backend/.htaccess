@@ -20,3 +20,7 @@ DirectoryIndex index.php
 <IfModule !mod_rewrite.c>
     FallbackResource /api/index.php
 </IfModule>
+
+<FilesMatch "\.(jpg|jpeg|png|webp|gif)$">
+    Header set Access-Control-Allow-Origin "*"
+</FilesMatch>

@@ -1,18 +1,61 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { parametresApi } from '../api'
 import { useApp } from '../AppContext'
 import { FormGroup, Loading } from '../components/ui'
 
 export default function Parametres() {
   const { toast } = useApp()
-  const [form, setForm]     = useState({})
+  const [form, setForm] = useState({})
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving]  = useState(false)
+  const [saving, setSaving] = useState(false)
   const f = k => e => setForm(p => ({ ...p, [k]: e.target.value }))
+
+  const fileRef = useRef(null)
+  const [logoPreview, setLogoPreview] = useState(form.logo_path || null)
+  const [logoSaving, setLogoSaving] = useState(false)
+
+  async function uploadLogo(e) {
+    const file = e.target.files[0]
+    if (!file) return
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      toast('Format accepté : JPG, PNG, WEBP', 'error'); return
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast('Logo trop lourd — max 2 Mo', 'error'); return
+    }
+    setLogoSaving(true)
+    try {
+      const data = new FormData()
+      data.append('logo', file)
+      const res = await fetch('/api/parametres/logo', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${localStorage.getItem('hs_token')}` },
+        body: data,
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.message)
+      setForm(p => ({ ...p, logo_path: json.data.logo_path }))
+      setLogoPreview(json.data.logo_url)
+      toast('Logo enregistré', 'success')
+    } catch (err) { toast(err.message, 'error') }
+    finally { setLogoSaving(false) }
+  }
+
+  function removeLogo() {
+    setForm(p => ({ ...p, logo_path: null }))
+    setLogoPreview(null)
+    if (fileRef.current) fileRef.current.value = ''
+  }
 
   useEffect(() => {
     parametresApi.get()
-      .then(r => setForm(r.data.user || {}))
+      .then(r => {
+        const user = r.data.user || {}
+        setForm(user)
+        if (user.logo_path) {
+          setLogoPreview('https://hubspot.greentechnos.com/api/' + user.logo_path)
+        }
+      })
       .catch(e => toast(e.message, 'error'))
       .finally(() => setLoading(false))
   }, [])
@@ -29,6 +72,45 @@ export default function Parametres() {
   return (
     <div className="content">
       <form onSubmit={save}>
+
+        {/* Logo */}
+        <FormGroup label="Logo de la société">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 4 }}>
+            {logoPreview ? (
+              <div style={{ position: 'relative' }}>
+                <img
+                  src={logoPreview}
+                  alt="Logo"
+                  style={{ height: 60, maxWidth: 160, objectFit: 'contain', border: '1px solid var(--border)', borderRadius: 'var(--radius)', padding: 6, background: '#fff' }}
+                />
+                <button
+                  type="button"
+                  onClick={removeLogo}
+                  style={{ position: 'absolute', top: -8, right: -8, width: 20, height: 20, borderRadius: '50%', background: 'var(--danger)', color: '#fff', border: 'none', cursor: 'pointer', fontSize: 11, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <i className="ti ti-x" />
+                </button>
+              </div>
+            ) : (
+              <div style={{ width: 80, height: 60, border: '2px dashed var(--border2)', borderRadius: 'var(--radius)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text3)', fontSize: 12 }}>
+                <i className="ti ti-photo" style={{ fontSize: 22 }} />
+              </div>
+            )}
+            <div>
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() => fileRef.current?.click()}
+                disabled={logoSaving}
+              >
+                <i className="ti ti-upload" /> {logoSaving ? 'Envoi…' : 'Choisir un logo'}
+              </button>
+              <p style={{ fontSize: 11, color: 'var(--text3)', marginTop: 4 }}>JPG, PNG ou WEBP — max 2 Mo</p>
+            </div>
+          </div>
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" style={{ display: 'none' }} onChange={uploadLogo} />
+        </FormGroup>
+
         <div className="grid2" style={{ gap: 18, alignItems: 'start' }}>
 
           {/* Infos société */}

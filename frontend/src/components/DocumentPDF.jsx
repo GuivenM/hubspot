@@ -32,50 +32,50 @@ const MB = 22   // marge bas (footer)
 const COL_W = PAGE_W - ML - MR  // 182 mm
 
 // Hauteurs des headers (marges top pour autoTable)
-const HEADER_H_P1   = 105  // page 1 : grand header (bande + émetteur + client + infos)
+const HEADER_H_P1 = 105  // page 1 : grand header (bande + émetteur + client + infos)
 const HEADER_H_NEXT = 18   // pages suivantes : mini header
 
 // ── Palette couleurs ───────────────────────────────────────────
 const C = {
-  primary:      [30, 100, 168],
+  primary: [30, 100, 168],
   primaryLight: [235, 243, 252],
-  accent:       [0,  168, 120],
-  text:         [25,  35,  50],
-  textMid:      [90, 105, 120],
-  textLight:    [140, 155, 170],
-  border:       [215, 225, 235],
-  rowOdd:       [247, 250, 253],
-  white:        [255, 255, 255],
-  danger:       [210,  50,  60],
-  dangerLight:  [254, 235, 237],
+  accent: [0, 168, 120],
+  text: [25, 35, 50],
+  textMid: [90, 105, 120],
+  textLight: [140, 155, 170],
+  border: [215, 225, 235],
+  rowOdd: [247, 250, 253],
+  white: [255, 255, 255],
+  danger: [210, 50, 60],
+  dangerLight: [254, 235, 237],
 }
 
 const STATUT_COLORS = {
-  brouillon:  [180, 180, 180],
-  envoye:     [30, 100, 168],
-  accepte:    [0, 150, 100],
-  refuse:     [210, 50, 60],
+  brouillon: [180, 180, 180],
+  envoye: [30, 100, 168],
+  accepte: [0, 150, 100],
+  refuse: [210, 50, 60],
   en_attente: [200, 130, 0],
-  partiel:    [200, 130, 0],
-  regle:      [0, 150, 100],
-  annule:     [150, 50, 50],
+  partiel: [200, 130, 0],
+  regle: [0, 150, 100],
+  annule: [150, 50, 50],
   transforme: [100, 80, 160],
 }
 
 const TYPES_FR = {
-  devis:           'DEVIS',
-  facture:         'FACTURE',
-  bon_commande:    'BON DE COMMANDE',
-  bon_livraison:   'BON DE LIVRAISON',
-  avoir:           'AVOIR',
+  devis: 'DEVIS',
+  facture: 'FACTURE',
+  bon_commande: 'BON DE COMMANDE',
+  bon_livraison: 'BON DE LIVRAISON',
+  avoir: 'AVOIR',
   facture_acompte: "FACTURE D'ACOMPTE",
 }
 
 const STATUTS_FR = {
-  brouillon:  'Brouillon',  envoye:     'Envoyé',
-  accepte:    'Accepté',    refuse:     'Refusé',
-  en_attente: 'En attente', partiel:    'Partiel',
-  regle:      'Réglé',      annule:     'Annulé',
+  brouillon: 'Brouillon', envoye: 'Envoyé',
+  accepte: 'Accepté', refuse: 'Refusé',
+  en_attente: 'En attente', partiel: 'Partiel',
+  regle: 'Réglé', annule: 'Annulé',
   transforme: 'Transformé',
 }
 
@@ -89,32 +89,46 @@ const fmt = n => {
 const fmtDate = d => {
   if (!d) return '-'
   const dt = new Date(d)
-  return [dt.getDate(), dt.getMonth()+1, dt.getFullYear()]
-    .map((v, idx) => idx < 2 ? String(v).padStart(2,'0') : v).join('/')
+  return [dt.getDate(), dt.getMonth() + 1, dt.getFullYear()]
+    .map((v, idx) => idx < 2 ? String(v).padStart(2, '0') : v).join('/')
 }
 const fmtMoney = (n, devise) =>
   fmt(n) + '\u00A0' + (DEVISE_SYMBOLS[devise] || devise || 'EUR')
 
 const rgb2hex = ([r, g, b]) =>
-  '#' + [r,g,b].map(v => v.toString(16).padStart(2,'0')).join('')
+  '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('')
 
 // ══════════════════════════════════════════════════════════════
 //  GÉNÉRATEUR PRINCIPAL
 // ══════════════════════════════════════════════════════════════
 export async function generateDocumentPDF(doc) {
-  const JsPDF    = await loadLibs()
-  const pdf      = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
-  const devise   = doc.monnaie || 'EUR'
+  const JsPDF = await loadLibs()
+  const pdf = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+  const devise = doc.monnaie || 'EUR'
   const typeLabel = TYPES_FR[doc.type] || doc.type?.toUpperCase() || 'DOCUMENT'
+  
+  // Charger le logo en base64 si disponible
+  if (doc.user_logo_url) {
+    try {
+      const resp = await fetch(doc.user_logo_url)
+      const blob = await resp.blob()
+      doc._logoB64 = await new Promise(res => {
+        const r = new FileReader()
+        r.onload = () => res(r.result)
+        r.readAsDataURL(blob)
+      })
+      doc._logoFmt = blob.type === 'image/png' ? 'PNG' : 'JPEG'
+    } catch { /* pas de logo, on continue */ }
+  }
 
   // ── Raccourcis dessin ───────────────────────────────────────
-  const fill  = ([r,g,b]) => pdf.setFillColor(r,g,b)
-  const draw  = ([r,g,b]) => pdf.setDrawColor(r,g,b)
-  const clr   = ([r,g,b]) => pdf.setTextColor(r,g,b)
-  const font  = (style='normal', size=9) => { pdf.setFont('helvetica', style); pdf.setFontSize(size) }
-  const tx    = (t, x, y, opts={}) => pdf.text(String(t ?? ''), x, y, opts)
-  const rect  = (x, y, w, h, col) => { fill(col); pdf.rect(x, y, w, h, 'F') }
-  const hline = (y, x1=ML, x2=PAGE_W-MR, col=C.border, lw=0.2) => {
+  const fill = ([r, g, b]) => pdf.setFillColor(r, g, b)
+  const draw = ([r, g, b]) => pdf.setDrawColor(r, g, b)
+  const clr = ([r, g, b]) => pdf.setTextColor(r, g, b)
+  const font = (style = 'normal', size = 9) => { pdf.setFont('helvetica', style); pdf.setFontSize(size) }
+  const tx = (t, x, y, opts = {}) => pdf.text(String(t ?? ''), x, y, opts)
+  const rect = (x, y, w, h, col) => { fill(col); pdf.rect(x, y, w, h, 'F') }
+  const hline = (y, x1 = ML, x2 = PAGE_W - MR, col = C.border, lw = 0.2) => {
     draw(col); pdf.setLineWidth(lw); pdf.line(x1, y, x2, y)
   }
 
@@ -125,9 +139,15 @@ export async function generateDocumentPDF(doc) {
     // Bande couleur top
     rect(0, 0, PAGE_W, 28, C.primary)
 
-    // Nom société
+    // Nom société ou logo
+    if (doc._logoB64) {
+      try {
+        pdf.addImage(doc._logoB64, doc._logoFmt || 'JPEG', ML, 4, 0, 20)
+      } catch { /* fallback texte */ }
+    }
     font('bold', 17); clr(C.white)
-    tx(doc.user_societe || `${doc.user_prenom||''} ${doc.user_nom||''}`.trim() || 'Mon entreprise', ML, 15)
+    const societeNom = doc.user_societe || `${doc.user_prenom || ''} ${doc.user_nom || ''}`.trim() || 'Mon entreprise'
+    tx(doc._logoB64 ? '' : societeNom, ML, 15)
 
     // Type + numéro
     font('bold', 24)
@@ -138,14 +158,14 @@ export async function generateDocumentPDF(doc) {
     // Émetteur
     let ey = 34
     font('normal', 7.5); clr(C.textMid)
-    ;[
-      doc.user_adresse,
-      [doc.user_cp, doc.user_ville].filter(Boolean).join(' '),
-      doc.user_tel,
-      doc.user_email,
-      doc.user_siret     ? `SIRET : ${doc.user_siret}`        : null,
-      doc.user_tva_intra ? `N° TVA : ${doc.user_tva_intra}`   : null,
-    ].filter(Boolean).forEach(l => { tx(l, ML, ey); ey += 4 })
+      ;[
+        doc.user_adresse,
+        [doc.user_cp, doc.user_ville].filter(Boolean).join(' '),
+        doc.user_tel,
+        doc.user_email,
+        doc.user_siret ? `SIRET : ${doc.user_siret}` : null,
+        doc.user_tva_intra ? `N° TVA : ${doc.user_tva_intra}` : null,
+      ].filter(Boolean).forEach(l => { tx(l, ML, ey); ey += 4 })
 
     // Bloc client
     const cX = 105
@@ -162,14 +182,14 @@ export async function generateDocumentPDF(doc) {
 
     font('normal', 8.5); clr(C.textMid)
     let cy = cY + 14
-    ;[
-      doc.contact_adresse,
-      [doc.contact_cp, doc.contact_ville].filter(Boolean).join(' '),
-      doc.contact_pays !== 'France' ? doc.contact_pays : null,
-      doc.contact_email,
-      doc.contact_siret     ? `SIRET : ${doc.contact_siret}`       : null,
-      doc.contact_tva_intra ? `N° TVA : ${doc.contact_tva_intra}`  : null,
-    ].filter(Boolean).forEach(l => { tx(l, cX, cy); cy += 4.5 })
+      ;[
+        doc.contact_adresse,
+        [doc.contact_cp, doc.contact_ville].filter(Boolean).join(' '),
+        doc.contact_pays !== 'France' ? doc.contact_pays : null,
+        doc.contact_email,
+        doc.contact_siret ? `SIRET : ${doc.contact_siret}` : null,
+        doc.contact_tva_intra ? `N° TVA : ${doc.contact_tva_intra}` : null,
+      ].filter(Boolean).forEach(l => { tx(l, cX, cy); cy += 4.5 })
 
     // Bandeau infos document — positionné à infoY fixe = 92
     const infoY = 88
@@ -178,12 +198,12 @@ export async function generateDocumentPDF(doc) {
     pdf.rect(ML, infoY, COL_W, 16, 'S')
 
     const infoItems = [
-      { label: 'DATE',         value: fmtDate(doc.date_document) },
-      doc.date_validite    ? { label: 'VALIDITÉ',     value: fmtDate(doc.date_validite) }  : null,
-      doc.date_echeance    ? { label: 'ÉCHÉANCE',     value: fmtDate(doc.date_echeance) }  : null,
-      doc.reference_client ? { label: 'RÉF. CLIENT', value: doc.reference_client }         : null,
-      doc.mode_paiement    ? { label: 'PAIEMENT',    value: doc.mode_paiement }            : null,
-      { label: 'STATUT',       value: STATUTS_FR[doc.statut] || doc.statut || '—' },
+      { label: 'DATE', value: fmtDate(doc.date_document) },
+      doc.date_validite ? { label: 'VALIDITÉ', value: fmtDate(doc.date_validite) } : null,
+      doc.date_echeance ? { label: 'ÉCHÉANCE', value: fmtDate(doc.date_echeance) } : null,
+      doc.reference_client ? { label: 'RÉF. CLIENT', value: doc.reference_client } : null,
+      doc.mode_paiement ? { label: 'PAIEMENT', value: doc.mode_paiement } : null,
+      { label: 'STATUT', value: STATUTS_FR[doc.statut] || doc.statut || '—' },
     ].filter(Boolean)
 
     const iW = COL_W / infoItems.length
@@ -268,13 +288,13 @@ export async function generateDocumentPDF(doc) {
     tableBody.push([
       { content: ligne.designation || '' },
       { content: String(parseFloat(ligne.quantite) || 1), styles: { halign: 'center' } },
-      { content: fmt(ligne.prix_ht),                      styles: { halign: 'right' } },
+      { content: fmt(ligne.prix_ht), styles: { halign: 'right' } },
       {
         content: remise > 0 ? `${remise}%` : '—',
         styles: {
           halign: 'right',
           textColor: remise > 0 ? rgb2hex(C.danger) : rgb2hex(C.textLight),
-          fontStyle:  remise > 0 ? 'bold' : 'normal',
+          fontStyle: remise > 0 ? 'bold' : 'normal',
         },
       },
       { content: `${parseFloat(ligne.tva_taux) || 0}%`, styles: { halign: 'right' } },
@@ -295,19 +315,19 @@ export async function generateDocumentPDF(doc) {
     startY: HEADER_H_P1,   // page 1 : commence après le grand header
 
     margin: {
-      top:    HEADER_H_NEXT,  // pages 2+ : commence après le mini header
-      left:   ML,
-      right:  MR,
+      top: HEADER_H_NEXT,  // pages 2+ : commence après le mini header
+      left: ML,
+      right: MR,
       bottom: MB + 2,         // espace pour le footer
     },
 
     head: [[
-      { content: 'DÉSIGNATION', styles: { halign: 'left'   } },
-      { content: 'QTÉ',         styles: { halign: 'center' } },
-      { content: 'P.U. HT',     styles: { halign: 'right'  } },
-      { content: 'REMISE',      styles: { halign: 'right'  } },
-      { content: 'TVA',         styles: { halign: 'right'  } },
-      { content: 'TOTAL HT',    styles: { halign: 'right'  } },
+      { content: 'DÉSIGNATION', styles: { halign: 'left' } },
+      { content: 'QTÉ', styles: { halign: 'center' } },
+      { content: 'P.U. HT', styles: { halign: 'right' } },
+      { content: 'REMISE', styles: { halign: 'right' } },
+      { content: 'TVA', styles: { halign: 'right' } },
+      { content: 'TOTAL HT', styles: { halign: 'right' } },
     ]],
 
     body: tableBody,
@@ -315,34 +335,34 @@ export async function generateDocumentPDF(doc) {
     columnStyles: {
       0: { cellWidth: 74 },
       1: { cellWidth: 18, halign: 'center' },
-      2: { cellWidth: 28, halign: 'right'  },
-      3: { cellWidth: 18, halign: 'right'  },
-      4: { cellWidth: 16, halign: 'right'  },
-      5: { cellWidth: 28, halign: 'right'  },
+      2: { cellWidth: 28, halign: 'right' },
+      3: { cellWidth: 18, halign: 'right' },
+      4: { cellWidth: 16, halign: 'right' },
+      5: { cellWidth: 28, halign: 'right' },
     },
 
     headStyles: {
-      fillColor:   rgb2hex(C.primary),
-      textColor:   '#ffffff',
-      fontStyle:   'bold',
-      fontSize:    8,
+      fillColor: rgb2hex(C.primary),
+      textColor: '#ffffff',
+      fontStyle: 'bold',
+      fontSize: 8,
       cellPadding: { top: 4, bottom: 4, left: 3, right: 3 },
-      lineWidth:   0,
+      lineWidth: 0,
     },
 
     bodyStyles: {
-      fontSize:    8.5,
-      textColor:   rgb2hex(C.text),
+      fontSize: 8.5,
+      textColor: rgb2hex(C.text),
       cellPadding: { top: 3, bottom: 3, left: 3, right: 3 },
-      lineColor:   rgb2hex(C.border),
-      lineWidth:   0.15,
+      lineColor: rgb2hex(C.border),
+      lineWidth: 0.15,
     },
 
     alternateRowStyles: {
       fillColor: rgb2hex(C.rowOdd),
     },
 
-    showHead:     'everyPage',
+    showHead: 'everyPage',
     rowPageBreak: 'auto',
 
     // ── didDrawPage : appelé avant de remplir chaque page ──────
@@ -463,7 +483,7 @@ export async function generateDocumentPDF(doc) {
   }
 
   // ── Sauvegarde ───────────────────────────────────────────────
-  const filename = `${doc.numero || 'document'}_${(doc.contact_nom || '').replace(/\s+/g,'_') || 'client'}.pdf`
+  const filename = `${doc.numero || 'document'}_${(doc.contact_nom || '').replace(/\s+/g, '_') || 'client'}.pdf`
   pdf.save(filename)
   return filename
 }

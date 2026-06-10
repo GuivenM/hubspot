@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Controllers;
@@ -17,9 +18,10 @@ class ParamController
         $this->user = Auth::check();
         $this->db   = Database::get();
         match (true) {
-            $method === 'GET'                        => $this->get(),
-            $method === 'PUT'                        => $this->updateProfile($body),
-            $method === 'POST' && isset($body['cle'])=> $this->setParam($body),
+            $method === 'GET'                             => $this->get(),
+            $method === 'PUT'                             => $this->updateProfile($body),
+            $method === 'POST' && $action === 'logo'      => $this->uploadLogo(),
+            $method === 'POST' && isset($body['cle'])     => $this->setParam($body),
             default => Response::error('Route paramètre invalide.', 404),
         };
     }
@@ -87,6 +89,45 @@ class ParamController
             $this->user['id'],
         ]);
         Response::json(['message' => 'Profil mis à jour.']);
+    }
+
+    private function uploadLogo(): void
+    {
+        if (empty($_FILES['logo'])) Response::error('Aucun fichier reçu.', 422);
+
+        $file     = $_FILES['logo'];
+        $allowed  = ['image/jpeg', 'image/png', 'image/webp'];
+        $mimeType = mime_content_type($file['tmp_name']);
+
+        if (!in_array($mimeType, $allowed)) Response::error('Format non supporté.', 422);
+        if ($file['size'] > 2 * 1024 * 1024) Response::error('Fichier trop lourd (max 2 Mo).', 422);
+
+        $ext      = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$mimeType];
+        $filename = 'logo_' . $this->user['id'] . '_' . time() . '.' . $ext;
+        $uploadDir = ROOT . '/uploads/logos/';
+
+        if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
+
+        $dest = $uploadDir . $filename;
+        if (!move_uploaded_file($file['tmp_name'], $dest)) {
+            Response::error('Erreur lors de l\'upload.', 500);
+        }
+
+        // Supprimer l'ancien logo
+        $stmt = $this->db->prepare('SELECT logo_path FROM users WHERE id = ? LIMIT 1');
+        $stmt->execute([$this->user['id']]);
+        $old = $stmt->fetchColumn();
+        if ($old && file_exists(ROOT . '/uploads/logos/' . basename($old))) {
+            unlink(ROOT . '/uploads/logos/' . basename($old));
+        }
+        
+        $logoPath = 'uploads/logos/' . $filename;
+        $logoUrl  = rtrim(CFG['app']['url'], '/') . '/api/' . $logoPath;
+
+        $this->db->prepare('UPDATE users SET logo_path = ? WHERE id = ?')
+            ->execute([$logoPath, $this->user['id']]);
+
+        Response::json(['logo_path' => $logoPath, 'logo_url' => $logoUrl]);
     }
 
     private function setParam(array $b): void
