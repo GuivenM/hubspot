@@ -3,10 +3,10 @@ import { useApp } from '../AppContext'
 
 const NAV = [
   { path: '/',          icon: 'layout-dashboard', label: 'Tableau de bord' },
-  { path: '/alertes',   icon: 'bell',             label: 'Alertes / Relances' },
   { path: '/contacts',  icon: 'users',            label: 'Contacts' },
   { path: '/documents', icon: 'files',            label: 'Documents' },
   { path: '/produits',  icon: 'package',          label: 'Produits / Services' },
+  { path: '/alertes',   icon: 'bell',             label: 'Alertes / Relances' },
   { path: '/parametres',icon: 'settings',         label: 'Paramètres' },
 ]
 
@@ -15,8 +15,8 @@ const TITLES = {
   '/contacts':   'Contacts',
   '/documents':  'Documents',
   '/produits':   'Catalogue produits',
-  '/parametres': 'Paramètres',
   '/alertes':    'Alertes / Relances',
+  '/parametres': 'Paramètres',
 }
 
 const initials = n => (n || '').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase()
