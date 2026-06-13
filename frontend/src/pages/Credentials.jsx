@@ -135,7 +135,7 @@ export default function Credentials() {
             )}
 
             {/* Modal création/édition */}
-            {modal !== null && isAdmin && (
+            {modal !== null(
                 <CredentialModal
                     credential={modal}
                     onClose={() => setModal(null)}
@@ -148,7 +148,7 @@ export default function Credentials() {
                 <CredentialDetail
                     credential={detail}
                     onClose={() => setDetail(null)}
-                    onEdit={isAdmin ? () => { setModal(detail); setDetail(null) } : null}
+                    onEdit={ () => { setModal(detail); setDetail(null) }}
                 />
             )}
         </div>
