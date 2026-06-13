@@ -73,11 +73,10 @@ export default function Credentials() {
                     {contacts.map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}
                 </select>
                 <span style={{ color: 'var(--text3)', fontSize: 13, marginLeft: 'auto' }}>{items.length} credential(s)</span>
-                {isAdmin && (
+                {
                     <button className="btn primary" onClick={() => setModal({})}>
                         <i className="ti ti-plus" /> Nouveau
-                    </button>
-                )}
+                    </button>}
             </div>
 
             {/* Grille */}

@@ -5,7 +5,7 @@ import { BadgeStatut, BadgeType, FormGroup, Empty, Loading, fmt, fmtDate, TYPES,
 import { generateDocumentPDF } from '../components/DocumentPDF'
 
 export default function Documents() {
-  const { toast } = useApp()
+  const { toast, devise } = useApp()
   const [items, setItems] = useState([])
   const [total, setTotal] = useState(0)
   const [filters, setFilters] = useState({ type: '', statut: '', search: '', page: 1 })
@@ -70,8 +70,8 @@ export default function Documents() {
                     <td>{doc.contact_nom}</td>
                     <td>{fmtDate(doc.date_document)}</td>
                     <td>{doc.date_echeance ? <span style={{ color: doc.jours_retard > 0 ? 'var(--danger)' : 'inherit' }}>{fmtDate(doc.date_echeance)}</span> : '—'}</td>
-                    <td><strong>{fmt(doc.total_ttc)}</strong></td>
-                    <td>{parseFloat(doc.solde) > 0 ? <span style={{ color: 'var(--danger)', fontWeight: 500 }}>{fmt(doc.solde)}</span> : <span style={{ color: 'var(--success)' }}>Réglé</span>}</td>
+                    <td><strong>{fmt(doc.total_ttc, devise)}</strong></td>
+                    <td>{parseFloat(doc.solde) > 0 ? <span style={{ color: 'var(--danger)', fontWeight: 500 }}>{fmt(doc.solde, devise)}</span> : <span style={{ color: 'var(--success)' }}>Réglé</span>}</td>
                     <td><BadgeStatut statut={doc.statut} /></td>
                     <td>
                       <div style={{ display: 'flex', gap: 4 }}>
@@ -108,7 +108,7 @@ export default function Documents() {
 }
 
 function DocumentEditor({ doc, onClose, onSaved }) {
-  const { toast, params } = useApp()
+  const { toast, params, devise } = useApp()
   const [form, setForm] = useState({ type: 'facture', date_document: new Date().toISOString().split('T')[0], statut: 'brouillon', lignes: [], ...(doc || {}) })
   const [contacts, setContacts] = useState([])
   const [produits, setProduits] = useState([])
@@ -218,7 +218,7 @@ function DocumentEditor({ doc, onClose, onSaved }) {
                       <td><input type="number" value={l.prix_ht || 0} min={0} step="any" onChange={e => setLigne(i, 'prix_ht', e.target.value)} /></td>
                       <td><input type="number" value={l.remise_pct || 0} min={0} max={100} step="any" onChange={e => setLigne(i, 'remise_pct', e.target.value)} /></td>
                       <td><input type="number" value={l.tva_taux || 18} min={0} step="any" onChange={e => setLigne(i, 'tva_taux', e.target.value)} /></td>
-                      <td><strong>{fmt((parseFloat(l.quantite) || 0) * (parseFloat(l.prix_ht) || 0) * (1 - (parseFloat(l.remise_pct) || 0) / 100))}</strong></td>
+                      <td><strong>{fmt((parseFloat(l.quantite) || 0) * (parseFloat(l.prix_ht) || 0) * (1 - (parseFloat(l.remise_pct) || 0) / 100), devise)}</strong></td>
                       <td><button type="button" style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer', fontSize: 16, padding: '2px 4px' }} onClick={() => removeLigne(i)}><i className="ti ti-x" /></button></td>
                     </tr>
                   ))}
@@ -228,9 +228,9 @@ function DocumentEditor({ doc, onClose, onSaved }) {
             </div>
             <div className="doc-total">
               <table><tbody>
-                <tr><td>Total HT</td><td style={{ textAlign: 'right' }}>{fmt(totaux.ht)}</td></tr>
-                <tr><td>TVA</td><td style={{ textAlign: 'right' }}>{fmt(totaux.tva)}</td></tr>
-                <tr className="total-row"><td>Total TTC</td><td style={{ textAlign: 'right' }}>{fmt(totaux.ht + totaux.tva)}</td></tr>
+                <tr><td>Total HT</td><td style={{ textAlign: 'right' }}>{fmt(totaux.ht, devise)}</td></tr>
+                <tr><td>TVA</td><td style={{ textAlign: 'right' }}>{fmt(totaux.tva, devise)}</td></tr>
+                <tr className="total-row"><td>Total TTC</td><td style={{ textAlign: 'right' }}>{fmt(totaux.ht + totaux.tva, devise)}</td></tr>
               </tbody></table>
             </div>
             <FormGroup label="Conditions / notes"><textarea className="form-control" rows={2} value={form.conditions || ''} onChange={f('conditions')} /></FormGroup>
@@ -352,10 +352,10 @@ function DocumentViewer({ id, onClose, onReload }) {
                   <tr key={i}>
                     <td><strong>{l.designation}</strong>{l.description && <div style={{ fontSize: 12, color: 'var(--text3)' }}>{l.description}</div>}</td>
                     <td>{l.quantite} {l.unite || ''}</td>
-                    <td>{fmt(l.prix_ht)}</td>
+                    <td>{fmt(l.prix_ht, devise)}</td>
                     <td>{parseFloat(l.remise_pct) > 0 ? `${l.remise_pct}%` : '—'}</td>
                     <td>{l.tva_taux}%</td>
-                    <td><strong>{fmt(l.total_ht)}</strong></td>
+                    <td><strong>{fmt(l.total_ht, devise)}</strong></td>
                   </tr>
                 ))}
               </tbody>
@@ -364,13 +364,13 @@ function DocumentViewer({ id, onClose, onReload }) {
 
           <div className="doc-total">
             <table><tbody>
-              <tr><td>Total HT</td><td style={{ textAlign: 'right' }}>{fmt(doc.total_ht)}</td></tr>
-              {parseFloat(doc.total_remise) > 0 && <tr><td style={{ color: 'var(--danger)' }}>Remise</td><td style={{ textAlign: 'right', color: 'var(--danger)' }}>- {fmt(doc.total_remise)}</td></tr>}
-              <tr><td>TVA</td><td style={{ textAlign: 'right' }}>{fmt(doc.total_tva)}</td></tr>
-              <tr className="total-row"><td>Total TTC</td><td style={{ textAlign: 'right' }}>{fmt(doc.total_ttc)}</td></tr>
+              <tr><td>Total HT</td><td style={{ textAlign: 'right' }}>{fmt(doc.total_ht, devise)}</td></tr>
+              {parseFloat(doc.total_remise) > 0 && <tr><td style={{ color: 'var(--danger)' }}>Remise</td><td style={{ textAlign: 'right', color: 'var(--danger)' }}>- {fmt(doc.total_remise, devise)}</td></tr>}
+              <tr><td>TVA</td><td style={{ textAlign: 'right' }}>{fmt(doc.total_tva, devise)}</td></tr>
+              <tr className="total-row"><td>Total TTC</td><td style={{ textAlign: 'right' }}>{fmt(doc.total_ttc, devise)}</td></tr>
               {parseFloat(doc.montant_regle) > 0 && <>
-                <tr><td style={{ color: 'var(--success)' }}>Réglé</td><td style={{ textAlign: 'right', color: 'var(--success)' }}>{fmt(doc.montant_regle)}</td></tr>
-                <tr><td style={{ color: 'var(--danger)' }}><strong>Solde dû</strong></td><td style={{ textAlign: 'right', color: 'var(--danger)' }}><strong>{fmt(doc.total_ttc - doc.montant_regle)}</strong></td></tr>
+                <tr><td style={{ color: 'var(--success)' }}>Réglé</td><td style={{ textAlign: 'right', color: 'var(--success)' }}>{fmt(doc.montant_regle, devise)}</td></tr>
+                <tr><td style={{ color: 'var(--danger)' }}><strong>Solde dû</strong></td><td style={{ textAlign: 'right', color: 'var(--danger)' }}><strong>{fmt(doc.total_ttc - doc.montant_regle, devise)}</strong></td></tr>
               </>}
             </tbody></table>
           </div>
@@ -381,7 +381,7 @@ function DocumentViewer({ id, onClose, onReload }) {
               {doc.paiements.map((p, i) => (
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid var(--border)', fontSize: 13 }}>
                   <span>{fmtDate(p.date_paiement)} · {p.mode || '—'} {p.reference ? `(${p.reference})` : ''}</span>
-                  <strong style={{ color: 'var(--success)' }}>{fmt(p.montant)}</strong>
+                  <strong style={{ color: 'var(--success)' }}>{fmt(p.montant, devise)}</strong>
                 </div>
               ))}
             </div>

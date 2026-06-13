@@ -4,7 +4,7 @@ import { useApp } from '../AppContext'
 import { BadgeStatut, Avatar, FormGroup, Empty, Loading, fmtDate, initials, fmt, Pagination } from '../components/ui'
 
 export default function Contacts() {
-  const { toast } = useApp()
+  const { toast, devise } = useApp()
   const [items, setItems] = useState([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -675,11 +675,11 @@ function TabDocuments({ contactId, toast }) {
           </div>
           <div style={statMiniStyle}>
             <span style={{ fontSize: 11, color: 'var(--text3)' }}>Total TTC facturé</span>
-            <strong style={{ fontSize: 18, color: 'var(--primary)' }}>{fmt(totalTTC)}</strong>
+            <strong style={{ fontSize: 18, color: 'var(--primary)' }}>{fmt(totalTTC, devise)}</strong>
           </div>
           <div style={statMiniStyle}>
             <span style={{ fontSize: 11, color: docs.length && totalRegle < totalTTC ? 'var(--danger)' : 'var(--success)' }}>Solde restant</span>
-            <strong style={{ fontSize: 18, color: totalRegle < totalTTC ? 'var(--danger)' : 'var(--success)' }}>{fmt(totalTTC - totalRegle)}</strong>
+            <strong style={{ fontSize: 18, color: totalRegle < totalTTC ? 'var(--danger)' : 'var(--success)' }}>{fmt(totalTTC - totalRegle, devise)}</strong>
           </div>
         </div>
       )}
@@ -698,10 +698,10 @@ function TabDocuments({ contactId, toast }) {
                   <td><strong>{d.numero}</strong></td>
                   <td><span className={`doc-type t-${d.type}`}>{TYPES_FR[d.type] || d.type}</span></td>
                   <td>{fmtDate(d.date_document)}</td>
-                  <td><strong>{fmt(d.total_ttc)}</strong></td>
+                  <td><strong>{fmt(d.total_ttc, devise)}</strong></td>
                   <td>
                     {parseFloat(d.solde) > 0
-                      ? <span style={{ color: 'var(--danger)', fontWeight: 500 }}>{fmt(d.solde)}</span>
+                      ? <span style={{ color: 'var(--danger)', fontWeight: 500 }}>{fmt(d.solde, devise)}</span>
                       : <span style={{ color: 'var(--success)', fontSize: 12 }}>✓ Réglé</span>}
                   </td>
                   <td>

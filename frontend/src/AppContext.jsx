@@ -10,6 +10,7 @@ export function AppProvider({ children }) {
   const isAdmin = user?.role === 'admin'
   const isTech = user?.role === 'technicien'
   const [params, setParams] = useState({})
+  const devise = params?.monnaie || 'FCFA'
 
   // Vérifier le token au démarrage
   useEffect(() => {
@@ -61,7 +62,7 @@ export function AppProvider({ children }) {
     } catch { }
   }, [])
   return (
-    <AppContext.Provider value={{ user, loading, login, logout, toast: showToast, isAdmin, isTech, params, refreshParams }}>
+    <AppContext.Provider value={{ user, loading, login, logout, toast: showToast, isAdmin, isTech, params, refreshParams, devise }}>
       {children}
       {toastMsg && (
         <Toast

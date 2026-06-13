@@ -1,8 +1,11 @@
 // src/components/ui.jsx — Composants UI réutilisables
 
-export const fmt = n =>
-  new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(n || 0)
-
+export const fmt = (n, devise = '') => {
+  const num = parseFloat(n) || 0
+  const [intPart, decPart] = num.toFixed(2).split('.')
+  const intFormatted = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+  return `${intFormatted},${decPart}${devise ? ' ' + devise : ''}`
+}
 export const fmtDate = d =>
   d ? new Date(d).toLocaleDateString('fr-FR') : '—'
 
