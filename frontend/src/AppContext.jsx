@@ -3,6 +3,16 @@ import { authApi } from './api'
 
 const AppContext = createContext({})
 
+const refreshParams = useCallback(async () => {
+  try {
+    const r = await fetch('/api/parametres', {
+      headers: { Authorization: `Bearer ${localStorage.getItem('hs_token')}` }
+    })
+    const d = await r.json()
+    setParams(d.data?.user || {})
+  } catch {}
+}, [])
+
 export function AppProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -52,7 +62,7 @@ export function AppProvider({ children }) {
   }, [])
 
   return (
-    <AppContext.Provider value={{ user, loading, login, logout, toast: showToast, isAdmin, isTech, params }}>
+    <AppContext.Provider value={{ user, loading, login, logout, toast: showToast, isAdmin, isTech, params, refreshParams }}>
       {children}
       {toastMsg && (
         <Toast

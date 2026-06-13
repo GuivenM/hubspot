@@ -9,6 +9,7 @@ const NAV_ADMIN = [
   { path: '/alertes',     icon: 'bell',             label: 'Alertes / Relances' },
   { path: '/credentials', icon: 'key',              label: 'Credentials' },
   { path: '/equipe',      icon: 'users-group',      label: 'Mon équipe' },
+  { path: '/rapports',    icon: 'report',           label: 'Mes rapports' },
   { path: '/parametres',  icon: 'settings',         label: 'Paramètres' },
 ]
 

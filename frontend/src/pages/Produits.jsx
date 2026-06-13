@@ -121,10 +121,8 @@ export function Produits() {
 }
 
 function ProduitModal({ produit, categories = [], onClose, onSaved }) {
-  const { toast } = useApp()
-  const [form, setForm] = useState({ tva_taux: 18, prix_ht: 0, avec_tva: true, ...(produit || {}) })
+  const { toast, params  } = useApp()
   const [saving, setSaving] = useState(false)
-  const { toast, params } = useApp()
   const TVA_DEFAUT = parseFloat(params?.taux_tva_defaut || 18)
   const [form, setForm] = useState({ tva_taux: TVA_DEFAUT, prix_ht: 0, avec_tva: true, ...(produit || {}) })
   const f = k => e => setForm(p => ({ ...p, [k]: e.target.value }))

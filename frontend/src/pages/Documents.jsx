@@ -108,12 +108,11 @@ export default function Documents() {
 }
 
 function DocumentEditor({ doc, onClose, onSaved }) {
-  const { toast } = useApp()
+  const { toast, params } = useApp()
   const [form, setForm] = useState({ type: 'facture', date_document: new Date().toISOString().split('T')[0], statut: 'brouillon', lignes: [], ...(doc || {}) })
   const [contacts, setContacts] = useState([])
   const [produits, setProduits] = useState([])
   const [saving, setSaving] = useState(false)
-  const { toast, params } = useApp()
   const TVA_DEFAUT = parseFloat(params?.taux_tva_defaut || 18)
   const f = k => e => setForm(p => ({ ...p, [k]: e.target.value }))
 

@@ -39,16 +39,15 @@ class CredentialController
 
     private function index(): void
     {
-        $search = $_GET['search'] ?? '';
-        $type   = $_GET['type']   ?? '';
-        if (!empty($_GET['contact_id'])) {
-            $where[] = 'c.contact_id = ?';
-            $params[] = (int)$_GET['contact_id'];
-        }
+        $search = $_GET['search']     ?? '';
+        $type   = $_GET['type']       ?? '';
+        $contactId = $_GET['contact_id'] ?? '';
+
         $where  = ['c.admin_id = ?'];
         $params = [$this->adminId()];
+
         if ($search) {
-            $where[] = '(c.nom LIKE ? OR c.localisation LIKE ?)';
+            $where[]  = '(c.nom LIKE ? OR c.localisation LIKE ?)';
             $s = "%$search%";
             array_push($params, $s, $s);
         }
@@ -56,12 +55,19 @@ class CredentialController
             $where[] = 'c.type = ?';
             $params[] = $type;
         }
+        if ($contactId) {
+            $where[] = 'c.contact_id = ?';
+            $params[] = (int)$contactId;
+        }
+
         $stmt = $this->db->prepare(
-            'SELECT c.id, c.nom, c.type, c.ip_adresse, c.port, c.login, c.localisation, c.notes, c.contact_id,
-                    ct.nom AS contact_nom
-             FROM credentials c
-             LEFT JOIN contacts ct ON ct.id = c.contact_id
-             WHERE ' . implode(' AND ', $where) . ' ORDER BY c.nom ASC'
+            'SELECT c.id, c.nom, c.type, c.ip_adresse, c.port, c.login,
+                c.localisation, c.notes, c.contact_id,
+                ct.nom AS contact_nom
+         FROM credentials c
+         LEFT JOIN contacts ct ON ct.id = c.contact_id
+         WHERE ' . implode(' AND ', $where) . '
+         ORDER BY c.nom ASC'
         );
         $stmt->execute($params);
         Response::json($stmt->fetchAll());
