@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { api } from '../api'
+import { api, contactsApi } from '../api'
 import { useApp } from '../AppContext'
 import { Empty, Loading, FormGroup } from '../components/ui'
 
@@ -252,6 +252,7 @@ function RapportModal({ rapport, onClose, onSaved }) {
         interventions: rapport?.interventions || '',
         problemes: rapport?.problemes || '',
         date_rapport: rapport?.date_rapport || new Date().toISOString().split('T')[0],
+        contact_id:    rapport?.contact_id    || '',
     })
     const [saving, setSaving] = useState(false)
     const [contacts, setContacts] = useState([])

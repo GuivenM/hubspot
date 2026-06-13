@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Controllers;
@@ -12,6 +13,15 @@ class ContactController
     private array $user;
     private \PDO  $db;
 
+    private function effectiveUserId(): int
+    {
+        if ($this->user['role'] === 'technicien') {
+            $stmt = $this->db->prepare('SELECT admin_id FROM users WHERE id = ? LIMIT 1');
+            $stmt->execute([$this->user['id']]);
+            return (int)$stmt->fetchColumn() ?: $this->user['id'];
+        }
+        return $this->user['id'];
+    }
     public function dispatch(string $method, ?int $id, ?string $action, array $body): void
     {
         $this->user = Auth::check();
@@ -43,15 +53,21 @@ class ContactController
         $offset  = ($page - 1) * $perPage;
 
         $where  = ['c.user_id = ?'];
-        $params = [$this->user['id']];
+        $params = [$this->effectiveUserId()];
 
         if ($search) {
             $where[] = '(c.nom LIKE ? OR c.email LIKE ? OR c.ville LIKE ? OR c.tel LIKE ?)';
             $s = "%{$search}%";
             array_push($params, $s, $s, $s, $s);
         }
-        if ($famille) { $where[] = 'c.famille_id = ?'; $params[] = (int)$famille; }
-        if ($type)    { $where[] = 'c.type = ?';       $params[] = $type; }
+        if ($famille) {
+            $where[] = 'c.famille_id = ?';
+            $params[] = (int)$famille;
+        }
+        if ($type) {
+            $where[] = 'c.type = ?';
+            $params[] = $type;
+        }
 
         $whereStr = implode(' AND ', $where);
 
@@ -89,7 +105,7 @@ class ContactController
             LEFT JOIN familles_contact f ON f.id = c.famille_id
             WHERE c.id = ? AND c.user_id = ? LIMIT 1
         ');
-        $stmt->execute([$id, $this->user['id']]);
+        $stmt->execute([$id, $this->effectiveUserId()]);
         $contact = $stmt->fetch();
         if (!$contact) Response::error('Contact introuvable.', 404);
 
@@ -120,8 +136,11 @@ class ContactController
         $type = $_GET['type'] ?? null;
         $sql  = 'SELECT d.*, (d.total_ttc - d.montant_regle) AS solde
                  FROM documents d WHERE d.contact_id = ? AND d.user_id = ?';
-        $p = [$id, $this->user['id']];
-        if ($type) { $sql .= ' AND d.type = ?'; $p[] = $type; }
+        $p = [$id, $this->effectiveUserId()];
+        if ($type) {
+            $sql .= ' AND d.type = ?';
+            $p[] = $type;
+        }
         $sql .= ' ORDER BY d.date_document DESC';
         $stmt = $this->db->prepare($sql);
         $stmt->execute($p);
@@ -141,7 +160,7 @@ class ContactController
             WHERE e.contact_id = ? AND e.user_id = ?
             ORDER BY e.date_echange DESC
         ');
-        $stmt->execute([$id, $this->user['id']]);
+        $stmt->execute([$id, $this->effectiveUserId()]);
         Response::json($stmt->fetchAll());
     }
 
@@ -162,7 +181,7 @@ class ContactController
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         ');
         $stmt->execute([
-            $this->user['id'],
+            $$this->effectiveUserId(),
             $familleId,
             $b['type']        ?? 'entreprise',
             trim($b['nom']),
@@ -249,7 +268,7 @@ class ContactController
             (float)($b['remise_defaut'] ?? 0),
             !empty($b['delai_paiement']) ? (int)$b['delai_paiement'] : null,
             $id,
-            $this->user['id'],
+            $this->effectiveUserId(),
         ]);
 
         Response::json(['message' => 'Contact mis à jour.']);
@@ -267,7 +286,7 @@ class ContactController
             Response::error('Impossible : des documents actifs sont liés à ce contact.', 409);
         }
         $this->db->prepare('DELETE FROM contacts WHERE id = ? AND user_id = ?')
-                 ->execute([$id, $this->user['id']]);
+            ->execute([$id, $this->effectiveUserId()]);
         Response::json(['message' => 'Contact supprimé.']);
     }
 
@@ -277,7 +296,7 @@ class ContactController
         $stmt = $this->db->prepare(
             'SELECT * FROM familles_contact WHERE user_id = ? ORDER BY ordre ASC'
         );
-        $stmt->execute([$this->user['id']]);
+        $stmt->execute([$this->effectiveUserId()]);
         Response::json($stmt->fetchAll());
     }
 
@@ -297,7 +316,7 @@ class ContactController
         $stmt = $this->db->prepare(
             'SELECT id FROM contacts WHERE id = ? AND user_id = ? LIMIT 1'
         );
-        $stmt->execute([$id, $this->user['id']]);
+        $stmt->execute([$id, $this->effectiveUserId()]);
         if (!$stmt->fetch()) Response::error('Contact introuvable.', 404);
     }
 }

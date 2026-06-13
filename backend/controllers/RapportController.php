@@ -32,7 +32,9 @@ class RapportController
         if ($this->user['role'] === 'admin') {
             $stmt = $this->db->prepare(
                 'SELECT r.*, CONCAT(u.prenom," ",u.nom) AS technicien_nom, ct.nom AS contact_nom
-                 FROM rapports r JOIN users u ON u.id = r.user_id
+                 FROM rapports r 
+                 JOIN users u ON u.id = r.user_id 
+                 LEFT JOIN contacts ct ON ct.id = r.contact_id
                  WHERE r.admin_id = ?
                  ORDER BY r.date_rapport DESC LIMIT 50'
             );
