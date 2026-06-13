@@ -135,7 +135,7 @@ export default function Credentials() {
             )}
 
             {/* Modal création/édition */}
-            {modal !== null(
+            {modal !== null &&(
                 <CredentialModal
                     credential={modal}
                     onClose={() => setModal(null)}

@@ -246,7 +246,7 @@ function DocumentEditor({ doc, onClose, onSaved }) {
 }
 
 function DocumentViewer({ id, onClose, onReload }) {
-  const { toast } = useApp()
+  const { toast, devise } = useApp()
   const [doc, setDoc] = useState(null)
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(false)
@@ -404,7 +404,7 @@ function DocumentViewer({ id, onClose, onReload }) {
 }
 
 function PaiementModal({ docId, onClose, onSaved }) {
-  const { toast } = useApp()
+  const { toast, devise } = useApp()
   const [form, setForm] = useState({ date_paiement: new Date().toISOString().split('T')[0], montant: '', mode: 'Virement' })
   const [saving, setSaving] = useState(false)
   const f = k => e => setForm(p => ({ ...p, [k]: e.target.value }))
