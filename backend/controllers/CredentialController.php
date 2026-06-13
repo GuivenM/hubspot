@@ -1,6 +1,9 @@
 <?php
+
 declare(strict_types=1);
+
 namespace Controllers;
+
 use Config\Database;
 use Helpers\Response;
 use Middleware\Auth;
@@ -38,10 +41,21 @@ class CredentialController
     {
         $search = $_GET['search'] ?? '';
         $type   = $_GET['type']   ?? '';
+        if (!empty($_GET['contact_id'])) {
+            $where[] = 'c.contact_id = ?';
+            $params[] = (int)$_GET['contact_id'];
+        }
         $where  = ['c.admin_id = ?'];
         $params = [$this->adminId()];
-        if ($search) { $where[] = '(c.nom LIKE ? OR c.localisation LIKE ?)'; $s = "%$search%"; array_push($params, $s, $s); }
-        if ($type)   { $where[] = 'c.type = ?'; $params[] = $type; }
+        if ($search) {
+            $where[] = '(c.nom LIKE ? OR c.localisation LIKE ?)';
+            $s = "%$search%";
+            array_push($params, $s, $s);
+        }
+        if ($type) {
+            $where[] = 'c.type = ?';
+            $params[] = $type;
+        }
         $stmt = $this->db->prepare(
             'SELECT c.id, c.nom, c.type, c.ip_adresse, c.port, c.login, c.localisation, c.notes, c.contact_id,
                     ct.nom AS contact_nom
@@ -76,10 +90,14 @@ class CredentialController
         )->execute([
             $this->adminId(),
             $b['contact_id'] ?: null,
-            $b['nom'], $b['type'] ?? 'autre',
-            $b['ip_adresse'] ?? null, $b['port'] ?? null,
-            $b['login'] ?? null, $passEnc,
-            $b['notes'] ?? null, $b['localisation'] ?? null,
+            $b['nom'],
+            $b['type'] ?? 'autre',
+            $b['ip_adresse'] ?? null,
+            $b['port'] ?? null,
+            $b['login'] ?? null,
+            $passEnc,
+            $b['notes'] ?? null,
+            $b['localisation'] ?? null,
         ]);
         Response::json(['id' => (int)$this->db->lastInsertId(), 'message' => 'Credential créé.'], 201);
     }
@@ -87,10 +105,14 @@ class CredentialController
     private function update(int $id, array $b): void
     {
         $passEnc = !empty($b['password']) ? $this->encrypt($b['password']) : null;
-        $sets  = ['nom=?','type=?','ip_adresse=?','port=?','login=?','notes=?','localisation=?','contact_id=?'];
+        $sets  = ['nom=?', 'type=?', 'ip_adresse=?', 'port=?', 'login=?', 'notes=?', 'localisation=?', 'contact_id=?'];
         $params = [$b['nom'], $b['type'] ?? 'autre', $b['ip_adresse'] ?? null, $b['port'] ?? null, $b['login'] ?? null, $b['notes'] ?? null, $b['localisation'] ?? null, $b['contact_id'] ?: null];
-        if ($passEnc) { $sets[] = 'password_enc=?'; $params[] = $passEnc; }
-        $params[] = $id; $params[] = $this->adminId();
+        if ($passEnc) {
+            $sets[] = 'password_enc=?';
+            $params[] = $passEnc;
+        }
+        $params[] = $id;
+        $params[] = $this->adminId();
         $this->db->prepare('UPDATE credentials SET ' . implode(',', $sets) . ' WHERE id=? AND admin_id=?')->execute($params);
         Response::json(['message' => 'Credential mis à jour.']);
     }
