@@ -1,6 +1,9 @@
 <?php
+
 declare(strict_types=1);
+
 namespace Controllers;
+
 use Config\Database;
 use Helpers\Response;
 use Middleware\Auth;
@@ -28,7 +31,7 @@ class RapportController
     {
         if ($this->user['role'] === 'admin') {
             $stmt = $this->db->prepare(
-                'SELECT r.*, CONCAT(u.prenom," ",u.nom) AS technicien_nom
+                'SELECT r.*, CONCAT(u.prenom," ",u.nom) AS technicien_nom, ct.nom AS contact_nom
                  FROM rapports r JOIN users u ON u.id = r.user_id
                  WHERE r.admin_id = ?
                  ORDER BY r.date_rapport DESC LIMIT 50'
@@ -63,22 +66,62 @@ class RapportController
     // POST /api/rapports — créer ou mettre à jour le rapport du jour
     private function save(array $b): void
     {
-        if (empty($b['contenu'])) Response::error('Contenu requis.', 422);
         $date    = $b['date_rapport'] ?? date('Y-m-d');
         $adminId = $this->user['role'] === 'admin'
             ? $this->user['id']
             : $this->getAdminId();
 
-        $this->db->prepare(
-            'INSERT INTO rapports (user_id, admin_id, date_rapport, contenu, interventions, problemes, statut)
-             VALUES (?,?,?,?,?,?,"brouillon")
-             ON DUPLICATE KEY UPDATE contenu=?, interventions=?, problemes=?, updated_at=NOW()'
-        )->execute([
-            $this->user['id'], $adminId, $date,
-            $b['contenu'], $b['interventions'] ?? null, $b['problemes'] ?? null,
-            $b['contenu'], $b['interventions'] ?? null, $b['problemes'] ?? null,
-        ]);
-        Response::json(['message' => 'Rapport sauvegardé.']);
+        // Gérer les photos uploadées
+        $photos = [];
+        if (!empty($_FILES['photos'])) {
+            $uploadDir = ROOT . '/uploads/rapports/';
+            if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
+
+            $files = $_FILES['photos'];
+            // Normaliser pour multiple files
+            if (!is_array($files['name'])) {
+                $files = array_map(fn($v) => [$v], $files);
+            }
+            $count = count($files['name']);
+            for ($i = 0; $i < $count; $i++) {
+                if ($files['error'][$i] !== UPLOAD_ERR_OK) continue;
+                $ext      = pathinfo($files['name'][$i], PATHINFO_EXTENSION);
+                $filename = 'rapport_' . $this->user['id'] . '_' . time() . '_' . $i . '.' . strtolower($ext);
+                if (move_uploaded_file($files['tmp_name'][$i], $uploadDir . $filename)) {
+                    $photos[] = 'uploads/rapports/' . $filename;
+                }
+            }
+        }
+
+        $photosJson  = !empty($photos) ? json_encode($photos) : null;
+        $contactId   = !empty($b['contact_id']) ? (int)$b['contact_id'] : null;
+        $contenu     = $b['contenu']       ?? '';
+        $interventions = $b['interventions'] ?? null;
+        $problemes   = $b['problemes']     ?? null;
+
+        if (empty($contenu)) Response::error('Contenu requis.', 422);
+
+        // Vérifier si rapport du jour existe déjà
+        $stmt = $this->db->prepare('SELECT id, photos FROM rapports WHERE user_id=? AND date_rapport=? LIMIT 1');
+        $stmt->execute([$this->user['id'], $date]);
+        $existing = $stmt->fetch();
+
+        if ($existing) {
+            // Fusionner les photos existantes
+            $existingPhotos = json_decode($existing['photos'] ?? '[]', true) ?: [];
+            $allPhotos = array_merge($existingPhotos, $photos);
+            $this->db->prepare(
+                'UPDATE rapports SET contact_id=?, contenu=?, interventions=?, problemes=?, photos=?, updated_at=NOW()
+             WHERE id=?'
+            )->execute([$contactId, $contenu, $interventions, $problemes, json_encode($allPhotos), $existing['id']]);
+            Response::json(['id' => $existing['id'], 'message' => 'Rapport mis à jour.']);
+        } else {
+            $this->db->prepare(
+                'INSERT INTO rapports (user_id, admin_id, contact_id, date_rapport, contenu, interventions, problemes, photos, statut)
+             VALUES (?,?,?,?,?,?,?,?,"brouillon")'
+            )->execute([$this->user['id'], $adminId, $contactId, $date, $contenu, $interventions, $problemes, $photosJson]);
+            Response::json(['id' => (int)$this->db->lastInsertId(), 'message' => 'Rapport créé.']);
+        }
     }
 
     // PUT /api/rapports/:id — soumettre
