@@ -9,6 +9,7 @@ export function AppProvider({ children }) {
   const [toastMsg, setToastMsg] = useState(null)
   const isAdmin = user?.role === 'admin'
   const isTech = user?.role === 'technicien'
+  const [params, setParams] = useState({})
 
   // Vérifier le token au démarrage
   useEffect(() => {
@@ -18,7 +19,14 @@ export function AppProvider({ children }) {
       return
     }
     authApi.me()
-      .then(r => setUser(r.data))
+      .then(r => {
+        setUser(r.data)
+        // Charger les paramètres de facturation
+        return fetch('/api/parametres', {
+          headers: { Authorization: `Bearer ${localStorage.getItem('hs_token')}` }
+        }).then(r => r.json())
+      })
+      .then(r => setParams(r.data?.user || {}))
       .catch(() => {
         // Token invalide ou expiré → nettoyer et retourner au login
         localStorage.removeItem('hs_token')
@@ -44,7 +52,7 @@ export function AppProvider({ children }) {
   }, [])
 
   return (
-    <AppContext.Provider value={{ user, loading, login, logout, toast: showToast, isAdmin, isTech }}>
+    <AppContext.Provider value={{ user, loading, login, logout, toast: showToast, isAdmin, isTech, params }}>
       {children}
       {toastMsg && (
         <Toast

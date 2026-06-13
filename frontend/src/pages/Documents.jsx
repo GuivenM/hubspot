@@ -113,6 +113,8 @@ function DocumentEditor({ doc, onClose, onSaved }) {
   const [contacts, setContacts] = useState([])
   const [produits, setProduits] = useState([])
   const [saving, setSaving] = useState(false)
+  const { toast, params } = useApp()
+  const TVA_DEFAUT = parseFloat(params?.taux_tva_defaut || 18)
   const f = k => e => setForm(p => ({ ...p, [k]: e.target.value }))
 
   useEffect(() => {
@@ -120,7 +122,7 @@ function DocumentEditor({ doc, onClose, onSaved }) {
     produitsApi.list().then(r => setProduits(r.data || [])).catch(() => { })
   }, [])
 
-  const addLigne = () => setForm(p => ({ ...p, lignes: [...(p.lignes || []), { type_ligne: 'produit', designation: '', quantite: 1, prix_ht: 0, remise_pct: 0, tva_taux: 18 }] }))
+  const addLigne = () => setForm(p => ({ ...p, lignes: [...(p.lignes || []), { type_ligne: 'produit', designation: '', quantite: 1, prix_ht: 0, remise_pct: 0, tva_taux: TVA_DEFAUT }] }))
   const removeLigne = i => setForm(p => ({ ...p, lignes: p.lignes.filter((_, j) => j !== i) }))
   const setLigne = (i, k, v) => setForm(p => ({ ...p, lignes: p.lignes.map((l, j) => j === i ? { ...l, [k]: v } : l) }))
   const selectProduit = (i, produitId) => {
