@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace Controllers;
@@ -43,7 +44,7 @@ class AuthController
         $ttl   = CFG['jwt']['ttl'];
 
         $db->prepare('INSERT INTO sessions (user_id, token_hash, ip, user_agent, expire_at) VALUES (?,?,?,?,DATE_ADD(NOW(), INTERVAL ? SECOND))')
-           ->execute([$user['id'], $hash, $_SERVER['REMOTE_ADDR'] ?? null, $_SERVER['HTTP_USER_AGENT'] ?? null, $ttl]);
+            ->execute([$user['id'], $hash, $_SERVER['REMOTE_ADDR'] ?? null, $_SERVER['HTTP_USER_AGENT'] ?? null, $ttl]);
 
         unset($user['password_hash'], $user['token_reset'], $user['token_reset_expire']);
         Response::json(['token' => $token, 'user' => $user]);
@@ -59,21 +60,44 @@ class AuthController
         if (empty($b['password']) || strlen($b['password']) < 8) $errors[] = 'Mot de passe : 8 caractères minimum.';
         if ($errors) Response::error('Données invalides.', 422, $errors);
 
-        $db   = Database::get();
+        $db = Database::get();
+
+        // Vérifier si appelé par un admin authentifié (création d'un technicien)
+        $callerAdminId = null;
+        try {
+            $caller = Auth::check();
+            if ($caller['role'] === 'admin') $callerAdminId = $caller['id'];
+        } catch (\Throwable) {
+        }
+
+        // Sinon : premier compte = admin (inscription publique)
+        $role    = $callerAdminId ? ($b['role'] ?? 'technicien') : 'admin';
+        $adminId = $callerAdminId ?? null;
+
         $stmt = $db->prepare('SELECT id FROM users WHERE email = ? LIMIT 1');
         $stmt->execute([$b['email']]);
         if ($stmt->fetch()) Response::error('Cet email est déjà utilisé.', 409);
 
         $hash = password_hash($b['password'], PASSWORD_BCRYPT, ['cost' => 12]);
-        $db->prepare('INSERT INTO users (nom, prenom, email, password_hash, societe, taux_tva_defaut) VALUES (?,?,?,?,?,?)')
-           ->execute([trim($b['nom']), trim($b['prenom']), strtolower(trim($b['email'])), $hash, $b['societe'] ?? null, (float)($b['taux_tva_defaut'] ?? 20)]);
+        $db->prepare('INSERT INTO users (nom, prenom, email, password_hash, societe, taux_tva_defaut, role, admin_id, created_by) VALUES (?,?,?,?,?,?,?,?,?)')
+            ->execute([
+                trim($b['nom']),
+                trim($b['prenom']),
+                strtolower(trim($b['email'])),
+                $hash,
+                $b['societe'] ?? null,
+                (float)($b['taux_tva_defaut'] ?? 20),
+                $role,
+                $adminId,
+                $callerAdminId,
+            ]);
 
         $userId = (int)$db->lastInsertId();
 
-        // Créer familles et types d'échange par défaut
-        $this->seedDefaults($db, $userId);
+        // Seed uniquement pour les admins
+        if ($role === 'admin') $this->seedDefaults($db, $userId);
 
-        Response::json(['message' => 'Compte créé avec succès.', 'user_id' => $userId], 201);
+        Response::json(['message' => 'Compte créé avec succès.', 'user_id' => $userId, 'role' => $role], 201);
     }
 
     // POST /api/auth/logout
@@ -102,15 +126,22 @@ class AuthController
     private function seedDefaults(\PDO $db, int $userId): void
     {
         $familles = [
-            ['Client', '#2E7D32', 1], ['Prospect', '#1565C0', 2],
-            ['Fournisseur', '#E65100', 3], ['Partenaire', '#6A1B9A', 4], ['Relation', '#37474F', 5],
+            ['Client', '#2E7D32', 1],
+            ['Prospect', '#1565C0', 2],
+            ['Fournisseur', '#E65100', 3],
+            ['Partenaire', '#6A1B9A', 4],
+            ['Relation', '#37474F', 5],
         ];
         $fStmt = $db->prepare('INSERT INTO familles_contact (user_id, nom, couleur, ordre) VALUES (?,?,?,?)');
         foreach ($familles as $f) $fStmt->execute([$userId, ...$f]);
 
         $types = [
-            ['Téléphone', 'ti-phone', 1], ['Email', 'ti-mail', 2], ['Courrier', 'ti-mail-opened', 3],
-            ['Rendez-vous', 'ti-calendar', 4], ['Rencontre', 'ti-users', 5], ['Autre', 'ti-dots', 6],
+            ['Téléphone', 'ti-phone', 1],
+            ['Email', 'ti-mail', 2],
+            ['Courrier', 'ti-mail-opened', 3],
+            ['Rendez-vous', 'ti-calendar', 4],
+            ['Rencontre', 'ti-users', 5],
+            ['Autre', 'ti-dots', 6],
         ];
         $tStmt = $db->prepare('INSERT INTO types_echange (user_id, nom, icone, ordre) VALUES (?,?,?,?)');
         foreach ($types as $t) $tStmt->execute([$userId, ...$t]);

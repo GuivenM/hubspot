@@ -53,7 +53,7 @@ export function Produits() {
             <option key={c.id} value={c.id}>{c.nom}</option>
           ))}
         </select>
-        <div style={{ marginLeft: 'auto' }}>
+        <div style={{ marginLeft: 'auto', marginRight: 8 }}>
           <button className="btn" onClick={() => setCatModal(true)}>
             <i className="ti ti-tag" /> Catégories
           </button>

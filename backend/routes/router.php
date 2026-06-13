@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 use Helpers\Response;
@@ -104,15 +105,38 @@ $routes = [
     ],
 
     'categories-produit' => [
-    'GET'    => fn() => (new Controllers\CategorieProduitController)->dispatch($method, $id, $action, $body),
-    'POST'   => fn() => (new Controllers\CategorieProduitController)->dispatch($method, $id, $action, $body),
-    'DELETE' => fn() => (new Controllers\CategorieProduitController)->dispatch($method, $id, $action, $body),
+        'GET'    => fn() => (new Controllers\CategorieProduitController)->dispatch($method, $id, $action, $body),
+        'POST'   => fn() => (new Controllers\CategorieProduitController)->dispatch($method, $id, $action, $body),
+        'DELETE' => fn() => (new Controllers\CategorieProduitController)->dispatch($method, $id, $action, $body),
     ],
 
     'interlocuteurs' => [
-    'POST'   => fn() => (new Controllers\InterlocuteurController)->dispatch($method, $id, $action, $body),
-    'PUT'    => fn() => (new Controllers\InterlocuteurController)->dispatch($method, $id, $action, $body),
-    'DELETE' => fn() => (new Controllers\InterlocuteurController)->dispatch($method, $id, $action, $body),
+        'POST'   => fn() => (new Controllers\InterlocuteurController)->dispatch($method, $id, $action, $body),
+        'PUT'    => fn() => (new Controllers\InterlocuteurController)->dispatch($method, $id, $action, $body),
+        'DELETE' => fn() => (new Controllers\InterlocuteurController)->dispatch($method, $id, $action, $body),
+    ],
+
+    // Gestion équipe (admin)
+    'equipe' => [
+        'GET'    => fn() => (new Controllers\EquipeController)->dispatch($method, $id, $action, $body),
+        'POST'   => fn() => (new Controllers\EquipeController)->dispatch($method, $id, $action, $body),
+        'PUT'    => fn() => (new Controllers\EquipeController)->dispatch($method, $id, $action, $body),
+        'DELETE' => fn() => (new Controllers\EquipeController)->dispatch($method, $id, $action, $body),
+    ],
+
+    // Rapports journaliers
+    'rapports' => [
+        'GET'    => fn() => (new Controllers\RapportController)->dispatch($method, $id, $action, $body),
+        'POST'   => fn() => (new Controllers\RapportController)->dispatch($method, $id, $action, $body),
+        'PUT'    => fn() => (new Controllers\RapportController)->dispatch($method, $id, $action, $body),
+    ],
+
+    // Credentials
+    'credentials' => [
+        'GET'    => fn() => (new Controllers\CredentialController)->dispatch($method, $id, $action, $body),
+        'POST'   => fn() => (new Controllers\CredentialController)->dispatch($method, $id, $action, $body),
+        'PUT'    => fn() => (new Controllers\CredentialController)->dispatch($method, $id, $action, $body),
+        'DELETE' => fn() => (new Controllers\CredentialController)->dispatch($method, $id, $action, $body),
     ],
 ];
 

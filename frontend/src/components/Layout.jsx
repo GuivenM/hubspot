@@ -1,14 +1,24 @@
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import { useApp } from '../AppContext'
 
-const NAV = [
-  { path: '/',          icon: 'layout-dashboard', label: 'Tableau de bord' },
-  { path: '/contacts',  icon: 'users',            label: 'Contacts' },
-  { path: '/documents', icon: 'files',            label: 'Documents' },
-  { path: '/produits',  icon: 'package',          label: 'Produits / Services' },
-  { path: '/alertes',   icon: 'bell',             label: 'Alertes / Relances' },
-  { path: '/parametres',icon: 'settings',         label: 'Paramètres' },
+const NAV_ADMIN = [
+  { path: '/',            icon: 'layout-dashboard', label: 'Tableau de bord' },
+  { path: '/contacts',    icon: 'users',            label: 'Contacts' },
+  { path: '/documents',   icon: 'files',            label: 'Documents' },
+  { path: '/produits',    icon: 'package',          label: 'Produits / Services' },
+  { path: '/alertes',     icon: 'bell',             label: 'Alertes / Relances' },
+  { path: '/credentials', icon: 'key',              label: 'Credentials' },
+  { path: '/equipe',      icon: 'users-group',      label: 'Mon équipe' },
+  { path: '/parametres',  icon: 'settings',         label: 'Paramètres' },
 ]
+
+const NAV_TECH = [
+  { path: '/',            icon: 'layout-dashboard', label: 'Tableau de bord' },
+  { path: '/alertes',     icon: 'bell',             label: 'Alertes / Relances' },
+  { path: '/rapports',    icon: 'report',           label: 'Mes rapports' },
+  { path: '/credentials', icon: 'key',              label: 'Credentials' },
+]
+
 
 const TITLES = {
   '/':           'Tableau de bord',
@@ -23,10 +33,11 @@ const initials = n => (n || '').split(/\s+/).map(w => w[0]).slice(0, 2).join('')
 const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
 
 export default function Layout() {
-  const { user, logout } = useApp()
+  const { user, logout, isAdmin, isTech } = useApp()
   const navigate  = useNavigate()
   const location  = useLocation()
   const active    = location.pathname
+  const NAV       = isAdmin ? NAV_ADMIN : NAV_TECH
 
   return (
     <div className="app">

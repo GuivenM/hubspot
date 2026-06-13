@@ -4,9 +4,11 @@ import { authApi } from './api'
 const AppContext = createContext({})
 
 export function AppProvider({ children }) {
-  const [user, setUser]       = useState(null)
+  const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
   const [toastMsg, setToastMsg] = useState(null)
+  const isAdmin = user?.role === 'admin'
+  const isTech = user?.role === 'technicien'
 
   // Vérifier le token au démarrage
   useEffect(() => {
@@ -36,13 +38,13 @@ export function AppProvider({ children }) {
   }, [])
 
   const logout = useCallback(async () => {
-    try { await authApi.logout() } catch {}
+    try { await authApi.logout() } catch { }
     localStorage.removeItem('hs_token')
     setUser(null)
   }, [])
 
   return (
-    <AppContext.Provider value={{ user, loading, login, logout, toast: showToast }}>
+    <AppContext.Provider value={{ user, loading, login, logout, toast: showToast, isAdmin, isTech }}>
       {children}
       {toastMsg && (
         <Toast
