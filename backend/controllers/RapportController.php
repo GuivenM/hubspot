@@ -68,7 +68,7 @@ class RapportController
     // POST /api/rapports — créer ou mettre à jour le rapport du jour
     private function save(array $b): void
     {
-        $date    = $b['date_rapport'] ?? date('Y-m-d');
+        $date = $_POST['date_rapport'] ?? $b['date_rapport'] ?? date('Y-m-d');
         $adminId = $this->user['role'] === 'admin'
             ? $this->user['id']
             : $this->getAdminId();
@@ -96,10 +96,12 @@ class RapportController
         }
 
         $photosJson  = !empty($photos) ? json_encode($photos) : null;
-        $contactId   = !empty($b['contact_id']) ? (int)$b['contact_id'] : null;
-        $contenu     = $b['contenu']       ?? '';
-        $interventions = $b['interventions'] ?? null;
-        $problemes   = $b['problemes']     ?? null;
+        $contactId     = !empty($_POST['contact_id'] ?? $b['contact_id'] ?? '')
+            ? (int)($_POST['contact_id'] ?? $b['contact_id'])
+            : null;
+        $contenu       = $_POST['contenu']       ?? $b['contenu']       ?? '';
+        $interventions = $_POST['interventions'] ?? $b['interventions'] ?? null;
+        $problemes     = $_POST['problemes']     ?? $b['problemes']     ?? null;
 
         if (empty($contenu)) Response::error('Contenu requis.', 422);
 

@@ -41,10 +41,17 @@ export function AppProvider({ children }) {
   }, [])
 
   const login = useCallback(async (email, password) => {
-    const r = await authApi.login({ email, password })
-    localStorage.setItem('hs_token', r.data.token)
-    setUser(r.data.user)
-  }, [])
+  const r = await authApi.login({ email, password })
+  localStorage.setItem('hs_token', r.data.token)
+  setUser(r.data.user)
+  // Charger les params immédiatement après login
+  try {
+    const p = await fetch('/api/parametres', {
+      headers: { Authorization: `Bearer ${r.data.token}` }
+    }).then(res => res.json())
+    setParams(p.data?.user || {})
+  } catch {}
+}, [])
 
   const logout = useCallback(async () => {
     try { await authApi.logout() } catch { }

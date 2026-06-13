@@ -13,6 +13,11 @@ export default function Rapports() {
     const [tab, setTab] = useState(isAdmin ? 'hebdo' : 'mes-rapports')
     const [modal, setModal] = useState(false)
     const [selected, setSelected] = useState(null)
+    const [filterTech, setFilterTech] = useState('')
+    const [filterDate, setFilterDate] = useState('')
+    const [filterClient, setFilterClient] = useState('')
+    const [clients, setClients] = useState([])
+    const [techniciens, setTechniciens] = useState([])
 
     const load = useCallback(() => {
         setLoading(true)
@@ -29,14 +34,40 @@ export default function Rapports() {
 
     useEffect(() => { load() }, [load])
 
+    useEffect(() => {
+        if (isAdmin) {
+            api.get('/equipe').then(r => setTechniciens((r.data || []).filter(u => u.role === 'technicien'))).catch(() => { })
+        }
+    }, [isAdmin])
+
+    useEffect(() => {
+        if (isAdmin) {
+            api.get('/equipe').then(r => setTechniciens((r.data || []).filter(u => u.role === 'technicien'))).catch(() => { })
+            contactsApi.list({ per_page: 200 }).then(r => setClients(r.data || [])).catch(() => { })
+        }
+    }, [isAdmin])
+
     async function soumettre(id) {
         if (!confirm('Soumettre ce rapport ? Il ne pourra plus être modifié.')) return
         try { await api.put(`/rapports/${id}`, {}); toast('Rapport soumis', 'success'); load() }
         catch (e) { toast(e.message, 'error') }
     }
 
+    const rapportsFiltres = rapports.filter(r => {
+        if (filterTech && String(r.user_id) !== String(filterTech)) return false
+        if (filterDate && r.date_rapport !== filterDate) return false
+        if (filterClient && String(r.contact_id) !== String(filterClient)) return false
+        return true
+    })
+
+    const hebdoFiltre = hebdo.filter(r => {
+        if (filterTech && String(r.user_id) !== String(filterTech)) return false
+        if (filterDate && r.date_rapport !== filterDate) return false
+        if (filterClient && String(r.contact_id) !== String(filterClient)) return false
+        return true
+    })
     // Grouper le rapport hebdo par technicien
-    const parTech = hebdo.reduce((acc, r) => {
+    const parTech = hebdoFiltre.reduce((acc, r) => {
         const key = r.technicien_nom || 'Inconnu'
         if (!acc[key]) acc[key] = []
         acc[key].push(r)
@@ -58,11 +89,14 @@ export default function Rapports() {
                             <div className={`tab${tab === 'hebdo' ? ' active' : ''}`} onClick={() => setTab('hebdo')}>
                                 <i className="ti ti-calendar-week" style={{ marginRight: 5 }} />Rapport hebdomadaire
                             </div>
+                            <div className={`tab${tab === 'tous' ? ' active' : ''}`} onClick={() => setTab('tous')}>
+                                <i className="ti ti-list" style={{ marginRight: 5 }} />Tous les rapports
+                            </div>
                             {tab === 'tous' && (
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                                    {rapports.length === 0
+                                    {rapportsFiltres.length === 0
                                         ? <Empty icon="report-off" message="Aucun rapport" />
-                                        : rapports.map(r => (
+                                        : rapportsFiltres.map(r => (
                                             <div key={r.id} style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderLeft: `4px solid ${r.statut === 'soumis' ? 'var(--success)' : 'var(--warning)'}`, borderRadius: 'var(--radius)', padding: '14px 16px' }}>
                                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                                                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -107,6 +141,22 @@ export default function Rapports() {
                     </button>
                 )}
             </div>
+            {isAdmin && (
+                <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
+                    <select className="form-control" style={{ width: 200 }} value={filterTech} onChange={e => setFilterTech(e.target.value)}>
+                        <option value="">Tous les techniciens</option>
+                        {techniciens.map(t => <option key={t.id} value={t.id}>{t.prenom} {t.nom}</option>)}
+                    </select>
+                    <select className="form-control" style={{ width: 200 }} value={filterClient} onChange={e => setFilterClient(e.target.value)}>
+                        <option value="">Tous les clients</option>
+                        {clients.map(c => <option key={c.id} value={c.id}>{c.nom}</option>)}
+                    </select>
+                    <input type="date" className="form-control" style={{ width: 180 }} value={filterDate} onChange={e => setFilterDate(e.target.value)} />
+                    <button className="btn" onClick={() => { setFilterTech(''); setFilterDate(''); setFilterClient('') }}>
+                        <i className="ti ti-x" /> Réinitialiser
+                    </button>
+                </div>
+            )}
 
             {loading ? <Loading /> : (
                 <>
@@ -161,7 +211,7 @@ export default function Rapports() {
                         <div>
                             <div style={{ background: 'var(--primary-light)', border: '1px solid var(--g100)', borderRadius: 'var(--radius)', padding: '10px 16px', marginBottom: 16, fontSize: 13, color: 'var(--primary)' }}>
                                 <i className="ti ti-calendar-week" style={{ marginRight: 6 }} />
-                                Rapports soumis cette semaine — {hebdo.length} rapport(s) de {Object.keys(parTech).length} technicien(s)
+                                Rapports soumis cette semaine — {hebdoFiltre.length} rapport(s) de {Object.keys(parTech).length} technicien(s)
                             </div>
 
                             {Object.keys(parTech).length === 0
@@ -252,7 +302,7 @@ function RapportModal({ rapport, onClose, onSaved }) {
         interventions: rapport?.interventions || '',
         problemes: rapport?.problemes || '',
         date_rapport: rapport?.date_rapport || new Date().toISOString().split('T')[0],
-        contact_id:    rapport?.contact_id    || '',
+        contact_id: rapport?.contact_id || '',
     })
     const [saving, setSaving] = useState(false)
     const [contacts, setContacts] = useState([])

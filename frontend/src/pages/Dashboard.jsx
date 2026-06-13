@@ -6,7 +6,6 @@ import {
 import { dashboardApi, alertesApi } from '../api'
 import { useApp } from '../AppContext'
 import { StatCard, BadgeStatut, BadgeType, fmt, fmtDate, Loading } from '../components/ui'
-const { toast, devise } = useApp()
 
 const MOIS   = ['Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc']
 const COLORS = ['#2e7d52','#1565c0','#e65100','#6a1b9a','#00838f','#c62828','#37474f']
@@ -17,7 +16,7 @@ const TYPES_FR = {
 }
 
 export default function Dashboard() {
-  const { toast, isAdmin } = useApp()
+  const { toast, isAdmin, devise } = useApp()
   const [data, setData]     = useState(null)
   const [loading, setLoading] = useState(true)
 
@@ -43,6 +42,7 @@ export default function Dashboard() {
 
 // ── Dashboard Admin ───────────────────────────────────────────
 function DashboardAdmin({ data }) {
+  const { devise } = useApp()
   const evol = data.ca_mois_prec > 0
     ? ((data.ca_mois - data.ca_mois_prec) / data.ca_mois_prec * 100).toFixed(1)
     : null
@@ -215,6 +215,7 @@ function DashboardAdmin({ data }) {
 
 // ── Dashboard Technicien ──────────────────────────────────────
 function DashboardTech({ data }) {
+  const { devise } = useApp()
   const today = new Date().toLocaleDateString('fr-FR', { weekday:'long', day:'2-digit', month:'long' })
 
   return (
